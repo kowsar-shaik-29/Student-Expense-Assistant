@@ -6,7 +6,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { collection, addDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { DEADLINE_TITLES } from '@/lib/constants';
@@ -55,7 +54,7 @@ interface AddDeadlineDialogProps {
 }
 
 export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDialogProps) {
-  const { user } = useAuthContext();
+  const user = { uid: 'mock-user-id' };
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 

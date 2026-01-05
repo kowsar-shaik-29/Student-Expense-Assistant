@@ -1,9 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { collection, query, where, orderBy, onSnapshot, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Deadline } from '@/lib/types';
 import { format, isWithinInterval, addDays } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +7,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { DeadlineActions } from '@/components/deadlines/deadline-actions';
 import { Skeleton } from '../ui/skeleton';
+import { Timestamp } from 'firebase/firestore';
+
 
 function DeadlineItem({ deadline }: { deadline: Deadline }) {
     const dueDate = (deadline.dueDate as Timestamp).toDate();
@@ -33,31 +31,12 @@ function DeadlineItem({ deadline }: { deadline: Deadline }) {
     );
 }
 
-export default function UpcomingDeadlines() {
-  const { user } = useAuthContext();
-  const [deadlines, setDeadlines] = useState<Deadline[]>([]);
-  const [loading, setLoading] = useState(true);
+interface UpcomingDeadlinesProps {
+    deadlines: Deadline[];
+    loading: boolean;
+}
 
-  useEffect(() => {
-    if (!user) return;
-
-    const deadlinesCol = collection(db, 'deadlines');
-    const q = query(
-      deadlinesCol,
-      where('userId', '==', user.uid),
-      where('isPaid', '==', false),
-      orderBy('dueDate', 'asc')
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const newDeadlines = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline));
-      setDeadlines(newDeadlines);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user]);
-  
+export default function UpcomingDeadlines({ deadlines, loading }: UpcomingDeadlinesProps) {
   return (
     <Card>
       <CardHeader>

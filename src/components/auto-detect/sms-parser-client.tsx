@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { detectExpenseFromSMS, type DetectExpenseFromSMSOutput } from '@/ai/flows/auto-detect-expense-from-sms';
 import { db } from '@/lib/firebase/client';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,7 +29,7 @@ const mockSmsMessages = [
 
 export function SmsParserClient() {
   const { toast } = useToast();
-  const { user } = useAuthContext();
+  const user = { uid: 'mock-user-id' };
   const [loadingSms, setLoadingSms] = useState<number | null>(null);
   const [detectedExpense, setDetectedExpense] = useState<DetectExpenseFromSMSOutput | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);

@@ -1,10 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { signOut } from 'firebase/auth';
-import { auth } from '@/lib/firebase/client';
-import { useAuthContext } from '@/hooks/use-auth-context';
-
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,12 +14,15 @@ import {
 import { LogOut, User as UserIcon } from 'lucide-react';
 
 export function UserNav() {
-  const { user } = useAuthContext();
-  const router = useRouter();
+  const user = {
+    email: 'student@example.com',
+    displayName: 'Student',
+    photoURL: ''
+  };
 
   const handleLogout = async () => {
-    await signOut(auth);
-    router.push('/login');
+    // No-op for now
+    alert('Logout functionality is disabled in prototype mode.');
   };
 
   const getInitials = (email: string | null | undefined) => {

@@ -1,44 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { collection, query, where, onSnapshot, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Wallet, PiggyBank } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export default function StatsCards() {
-  const { user } = useAuthContext();
-  const [totalExpenses, setTotalExpenses] = useState(0);
-  const [loading, setLoading] = useState(true);
+interface StatsCardsProps {
+  totalExpenses: number;
+  loading: boolean;
+}
 
-  useEffect(() => {
-    if (!user) return;
-
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-    
-    const expensesCol = collection(db, 'expenses');
-    const q = query(
-      expensesCol,
-      where('userId', '==', user.uid),
-      where('createdAt', '>=', Timestamp.fromDate(startOfMonth))
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      let total = 0;
-      snapshot.forEach((doc) => {
-        total += doc.data().amount;
-      });
-      setTotalExpenses(total);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user]);
-
+export default function StatsCards({ totalExpenses, loading }: StatsCardsProps) {
   if (loading) {
     return (
       <div className="grid gap-4 md:grid-cols-2">

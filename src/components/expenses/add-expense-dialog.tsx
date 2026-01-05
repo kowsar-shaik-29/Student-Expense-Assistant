@@ -6,7 +6,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/constants';
 
@@ -52,7 +51,7 @@ interface AddExpenseDialogProps {
 }
 
 export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: AddExpenseDialogProps) {
-  const { user } = useAuthContext();
+  const user = { uid: 'mock-user-id' };
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 

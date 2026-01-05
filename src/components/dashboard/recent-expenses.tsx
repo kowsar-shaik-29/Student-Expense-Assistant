@@ -1,9 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Expense } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -31,32 +27,12 @@ function ExpenseItem({ expense }: { expense: Expense }) {
     );
 }
 
+interface RecentExpensesProps {
+    expenses: Expense[];
+    loading: boolean;
+}
 
-export default function RecentExpenses() {
-  const { user } = useAuthContext();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const expensesCol = collection(db, 'expenses');
-    const q = query(
-      expensesCol,
-      where('userId', '==', user.uid),
-      orderBy('createdAt', 'desc'),
-      limit(10)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const newExpenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
-      setExpenses(newExpenses);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, [user]);
-
+export default function RecentExpenses({ expenses, loading }: RecentExpensesProps) {
   return (
     <Card>
       <CardHeader>
