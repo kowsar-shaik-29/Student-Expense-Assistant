@@ -5,6 +5,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { detectExpenseFromSMS, type DetectExpenseFromSMSOutput } from '@/ai/flows/auto-detect-expense-from-sms';
 import { db } from '@/lib/firebase/client';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -29,7 +30,7 @@ const mockSmsMessages = [
 
 export function SmsParserClient() {
   const { toast } = useToast();
-  const user = { uid: 'mock-user-id' };
+  const { user } = useAuthContext();
   const [loadingSms, setLoadingSms] = useState<number | null>(null);
   const [detectedExpense, setDetectedExpense] = useState<DetectExpenseFromSMSOutput | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
@@ -62,12 +63,11 @@ export function SmsParserClient() {
         ? detectedExpense.detectedCategory 
         : 'Other';
 
-      await addDoc(collection(db, 'expenses'), {
+      await addDoc(collection(db, 'users', user.uid, 'expenses'), {
         amount: detectedExpense.amount,
         category: category,
         paymentMethod: 'UPI', // Default for prototype
         note: `Auto-detected: ${detectedExpense.detectedCategory}`,
-        userId: user.uid,
         createdAt: serverTimestamp(),
       });
       toast({ title: 'Success!', description: 'Expense saved from SMS.' });

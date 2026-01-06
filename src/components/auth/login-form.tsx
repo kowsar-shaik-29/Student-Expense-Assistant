@@ -45,7 +45,7 @@ export function LoginForm() {
     setIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
-      router.push('/');
+      router.replace('/dashboard');
     } catch (error: any) {
       console.error(error);
       toast({

@@ -16,7 +16,7 @@ function ExpenseItem({ expense }: { expense: Expense }) {
                 {Icon ? <Icon className="h-6 w-6 text-muted-foreground" /> : <div className="h-6 w-6" />}
             </div>
             <div className="flex-1">
-                <p className="font-medium">{expense.category}</p>
+                <p className="font-medium">{categoryInfo?.label || expense.category}</p>
                 <p className="text-sm text-muted-foreground">{expense.note || 'No note'}</p>
             </div>
             <div className="text-right">

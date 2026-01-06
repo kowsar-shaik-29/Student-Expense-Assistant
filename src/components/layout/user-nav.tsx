@@ -1,5 +1,10 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { signOut } from 'firebase/auth';
+import { auth } from '@/lib/firebase/client';
+import { useAuthContext } from '@/hooks/use-auth-context';
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,19 +19,24 @@ import {
 import { LogOut, User as UserIcon } from 'lucide-react';
 
 export function UserNav() {
-  const user = {
-    email: 'student@example.com',
-    displayName: 'Student',
-    photoURL: ''
-  };
+  const { user } = useAuthContext();
+  const router = useRouter();
 
   const handleLogout = async () => {
-    // No-op for now
-    alert('Logout functionality is disabled in prototype mode.');
+    try {
+      await signOut(auth);
+      router.push('/login');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
   };
 
   const getInitials = (email: string | null | undefined) => {
     if (!email) return 'U';
+    const name = user?.displayName;
+    if (name) {
+      return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    }
     return email[0].toUpperCase();
   };
 

@@ -10,17 +10,15 @@ import AddExpenseDialog from '@/components/expenses/add-expense-dialog';
 import AddDeadlineDialog from '@/components/deadlines/add-deadline-dialog';
 import { onSnapshot, collection, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Expense, Deadline } from '@/lib/types';
 
 
 export default function DashboardPage() {
+  const { user } = useAuthContext();
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [isDeadlineDialogOpen, setDeadlineDialogOpen] = useState(false);
   
-  // Mock user for prototyping without auth
-  const mockUser = { uid: 'mock-user-id' };
-  const user = mockUser;
-
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [totalExpenses, setTotalExpenses] = useState(0);
@@ -31,18 +29,16 @@ export default function DashboardPage() {
 
     setLoading(true);
 
-    const expensesCol = collection(db, 'expenses');
+    const expensesCol = collection(db, 'users', user.uid, 'expenses');
     const expensesQuery = query(
       expensesCol,
-      where('userId', '==', user.uid),
       orderBy('createdAt', 'desc'),
       limit(10)
     );
 
-    const deadlinesCol = collection(db, 'deadlines');
+    const deadlinesCol = collection(db, 'users', user.uid, 'deadlines');
     const deadlinesQuery = query(
       deadlinesCol,
-      where('userId', '==', user.uid),
       where('isPaid', '==', false),
       orderBy('dueDate', 'asc')
     );
@@ -52,60 +48,38 @@ export default function DashboardPage() {
     startOfMonth.setHours(0, 0, 0, 0);
     const monthlyExpensesQuery = query(
       expensesCol,
-      where('userId', '==', user.uid),
       where('createdAt', '>=', Timestamp.fromDate(startOfMonth))
     );
 
-    const unsubExpenses = onSnapshot(expensesQuery, (snapshot) => {
-      const newExpenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
-      setExpenses(newExpenses);
-    });
-    
-    const unsubDeadlines = onSnapshot(deadlinesQuery, (snapshot) => {
-      const newDeadlines = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline));
-      setDeadlines(newDeadlines);
-    });
-
-    const unsubMonthlyExpenses = onSnapshot(monthlyExpensesQuery, (snapshot) => {
-      let total = 0;
-      snapshot.forEach((doc) => {
-        total += doc.data().amount;
-      });
-      setTotalExpenses(total);
-    });
-
-    // Combine loading states
-    const allUnsubs = [unsubExpenses, unsubDeadlines, unsubMonthlyExpenses];
-    
-    // A simple way to manage combined loading state
     let loadedCount = 0;
     const allLoaded = () => {
       loadedCount++;
-      if(loadedCount === allUnsubs.length) {
+      if(loadedCount === 3) { // 3 listeners
         setLoading(false);
       }
     };
     
-    const unsubExpensesWithLoad = onSnapshot(expensesQuery, (snapshot) => {
+    const unsubExpenses = onSnapshot(expensesQuery, (snapshot) => {
       setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
       allLoaded();
-    });
-    const unsubDeadlinesWithLoad = onSnapshot(deadlinesQuery, (snapshot) => {
+    }, (error) => { console.error("Error fetching expenses:", error); allLoaded(); });
+
+    const unsubDeadlines = onSnapshot(deadlinesQuery, (snapshot) => {
       setDeadlines(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline)));
       allLoaded();
-    });
-    const unsubMonthlyExpensesWithLoad = onSnapshot(monthlyExpensesQuery, (snapshot) => {
+    }, (error) => { console.error("Error fetching deadlines:", error); allLoaded(); });
+
+    const unsubMonthlyExpenses = onSnapshot(monthlyExpensesQuery, (snapshot) => {
       let total = 0;
       snapshot.forEach((doc) => { total += doc.data().amount; });
       setTotalExpenses(total);
       allLoaded();
-    });
-
+    }, (error) => { console.error("Error fetching monthly expenses:", error); allLoaded(); });
 
     return () => {
-      unsubExpensesWithLoad();
-      unsubDeadlinesWithLoad();
-      unsubMonthlyExpensesWithLoad();
+      unsubExpenses();
+      unsubDeadlines();
+      unsubMonthlyExpenses();
     };
 
   }, [user]);

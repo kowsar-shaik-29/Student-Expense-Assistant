@@ -10,6 +10,7 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
 } from '@/components/ui/sidebar';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { StudentFinancePalLogo } from '@/components/icons';
 import { LayoutDashboard, BotMessageSquare } from 'lucide-react';
 
@@ -20,7 +21,13 @@ const menuItems = [
 
 export default function AppSidebar() {
   const pathname = usePathname();
-
+  const { user, loading } = useAuthContext();
+  
+  // Don't render sidebar for auth or onboarding pages
+  if (loading || !user) {
+    return null;
+  }
+  
   return (
     <Sidebar>
       <SidebarHeader>
@@ -37,7 +44,7 @@ export default function AppSidebar() {
             <SidebarMenuItem key={item.href}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === item.href}
+                isActive={pathname.startsWith(item.href)}
                 tooltip={{ children: item.label, side:'right' }}
               >
                 <Link href={item.href}>

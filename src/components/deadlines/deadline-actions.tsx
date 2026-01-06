@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Deadline } from '@/lib/types';
 import {
   DropdownMenu,
@@ -27,19 +28,20 @@ import { MoreVertical, CheckCircle, Trash2 } from 'lucide-react';
 import AddExpenseDialog from '../expenses/add-expense-dialog';
 
 export function DeadlineActions({ deadline }: { deadline: Deadline }) {
+  const { user } = useAuthContext();
   const { toast } = useToast();
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [expenseDefaultValues, setExpenseDefaultValues] = useState({});
 
   const handleMarkAsPaid = async (andAddExpense: boolean) => {
-    if (!deadline.id) return;
+    if (!user || !deadline.id) return;
     try {
-      const deadlineRef = doc(db, 'deadlines', deadline.id);
+      const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
       await updateDoc(deadlineRef, { isPaid: true });
       toast({ title: 'Success', description: 'Deadline marked as paid.' });
       
-      if (andAddExpense) {
+      if (andAddExpense && deadline.amount) {
         setExpenseDefaultValues({
             amount: deadline.amount,
             category: 'Fees',
@@ -53,9 +55,9 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   };
 
   const handleDelete = async () => {
-    if (!deadline.id) return;
+    if (!user || !deadline.id) return;
     try {
-      await deleteDoc(doc(db, 'deadlines', deadline.id));
+      await deleteDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id));
       toast({ title: 'Success', description: 'Deadline deleted.' });
     } catch (error) {
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete deadline.' });

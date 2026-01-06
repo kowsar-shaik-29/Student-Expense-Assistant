@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
+import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/constants';
 
@@ -44,44 +45,59 @@ const formSchema = z.object({
   note: z.string().optional(),
 });
 
+type FormSchemaType = z.infer<typeof formSchema>;
+
 interface AddExpenseDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  defaultValues?: Partial<z.infer<typeof formSchema>>;
+  defaultValues?: Partial<FormSchemaType>;
 }
 
 export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: AddExpenseDialogProps) {
-  const user = { uid: 'mock-user-id' };
+  const { user } = useAuthContext();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormSchemaType>({
     resolver: zodResolver(formSchema),
-    defaultValues: defaultValues || {
+    defaultValues: {
       amount: 0,
       category: '',
       paymentMethod: '',
       note: '',
+      ...defaultValues
     },
   });
 
+  useEffect(() => {
+    if (defaultValues) {
+      form.reset({
+         amount: 0,
+         category: '',
+         paymentMethod: '',
+         note: '',
+        ...defaultValues
+      });
+    }
+  }, [defaultValues, form]);
+
+
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      form.reset();
+      form.reset({amount: 0, category: '', paymentMethod: '', note: ''});
     }
     onOpenChange(isOpen);
   };
   
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: FormSchemaType) {
     if (!user) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
       return;
     }
     setIsLoading(true);
     try {
-      await addDoc(collection(db, 'expenses'), {
+      await addDoc(collection(db, 'users', user.uid, 'expenses'), {
         ...values,
-        userId: user.uid,
         createdAt: serverTimestamp(),
       });
       toast({ title: 'Success', description: 'Expense added successfully.' });

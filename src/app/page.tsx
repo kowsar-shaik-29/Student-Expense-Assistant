@@ -1,5 +1,5 @@
-import DashboardPage from './(main)/dashboard/page';
+import LoginPage from './(auth)/login/page';
 
 export default function Home() {
-  return <DashboardPage />;
+  return <LoginPage />;
 }
