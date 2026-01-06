@@ -7,11 +7,20 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { DeadlineActions } from '@/components/deadlines/deadline-actions';
 import { Skeleton } from '../ui/skeleton';
-import { Timestamp } from 'firebase/firestore';
+
+function toDate(timestamp: any): Date {
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  if (timestamp && typeof timestamp.toDate === 'function') {
+    return timestamp.toDate();
+  }
+  return new Date(); // Fallback
+}
 
 
 function DeadlineItem({ deadline }: { deadline: Deadline }) {
-    const dueDate = (deadline.dueDate as Timestamp).toDate();
+    const dueDate = toDate(deadline.dueDate);
     const isUpcoming = isWithinInterval(dueDate, { start: new Date(), end: addDays(new Date(), 7) });
 
     return (

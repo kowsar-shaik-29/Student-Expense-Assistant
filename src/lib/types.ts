@@ -5,7 +5,7 @@ export interface UserProfile {
   email: string;
   displayName?: string | null;
   hasOnboarded: boolean;
-  createdAt: Timestamp | FieldValue;
+  createdAt: Timestamp | FieldValue | Date;
 }
 
 export interface Expense {
@@ -14,15 +14,15 @@ export interface Expense {
   category: string;
   paymentMethod: string;
   note?: string;
-  createdAt: Timestamp | FieldValue;
+  createdAt: Timestamp | FieldValue | Date;
 }
 
 export interface Deadline {
   id?: string;
   title: string;
   amount?: number;
-  dueDate: Timestamp | FieldValue;
+  dueDate: Timestamp | FieldValue | Date;
   description?: string;
   isPaid: boolean;
-  createdAt: Timestamp | FieldValue;
+  createdAt: Timestamp | FieldValue | Date;
 }

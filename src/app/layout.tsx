@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { AuthProvider } from '@/contexts/auth-provider';
 import { Toaster } from '@/components/ui/toaster';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/layout/sidebar';
@@ -27,7 +26,6 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <AuthProvider>
           <SidebarProvider>
             <AppSidebar />
             <div className="flex-1 flex flex-col min-h-screen md:ml-[--sidebar-width-icon]">
@@ -36,7 +34,6 @@ export default function RootLayout({
             </div>
             <Toaster />
           </SidebarProvider>
-        </AuthProvider>
       </body>
     </html>
   );

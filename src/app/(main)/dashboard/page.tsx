@@ -8,14 +8,10 @@ import RecentExpenses from '@/components/dashboard/recent-expenses';
 import UpcomingDeadlines from '@/components/dashboard/upcoming-deadlines';
 import AddExpenseDialog from '@/components/expenses/add-expense-dialog';
 import AddDeadlineDialog from '@/components/deadlines/add-deadline-dialog';
-import { onSnapshot, collection, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
-import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Expense, Deadline } from '@/lib/types';
 
 
 export default function DashboardPage() {
-  const { user } = useAuthContext();
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [isDeadlineDialogOpen, setDeadlineDialogOpen] = useState(false);
   
@@ -25,64 +21,23 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) return;
-
+    // Mock data fetching since auth is removed
     setLoading(true);
-
-    const expensesCol = collection(db, 'users', user.uid, 'expenses');
-    const expensesQuery = query(
-      expensesCol,
-      orderBy('createdAt', 'desc'),
-      limit(10)
-    );
-
-    const deadlinesCol = collection(db, 'users', user.uid, 'deadlines');
-    const deadlinesQuery = query(
-      deadlinesCol,
-      where('isPaid', '==', false),
-      orderBy('dueDate', 'asc')
-    );
+    const mockExpenses: Expense[] = [
+      { id: '1', amount: 50, category: 'Food', paymentMethod: 'Card', note: 'Lunch', createdAt: new Date() },
+      { id: '2', amount: 250, category: 'Fees', paymentMethod: 'Bank Transfer', note: 'Exam Fee', createdAt: new Date() },
+      { id: '3', amount: 120, category: 'Shopping', paymentMethod: 'UPI', note: 'New book', createdAt: new Date() },
+    ];
+    const mockDeadlines: Deadline[] = [
+      { id: '1', title: 'Tuition Fee', amount: 1500, dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), isPaid: false, createdAt: new Date() },
+      { id: '2', title: 'Hostel Fee', amount: 300, dueDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), isPaid: false, createdAt: new Date() },
+    ];
     
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    startOfMonth.setHours(0, 0, 0, 0);
-    const monthlyExpensesQuery = query(
-      expensesCol,
-      where('createdAt', '>=', Timestamp.fromDate(startOfMonth))
-    );
-
-    let loadedCount = 0;
-    const allLoaded = () => {
-      loadedCount++;
-      if(loadedCount === 3) { // 3 listeners
-        setLoading(false);
-      }
-    };
-    
-    const unsubExpenses = onSnapshot(expensesQuery, (snapshot) => {
-      setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
-      allLoaded();
-    }, (error) => { console.error("Error fetching expenses:", error); allLoaded(); });
-
-    const unsubDeadlines = onSnapshot(deadlinesQuery, (snapshot) => {
-      setDeadlines(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline)));
-      allLoaded();
-    }, (error) => { console.error("Error fetching deadlines:", error); allLoaded(); });
-
-    const unsubMonthlyExpenses = onSnapshot(monthlyExpensesQuery, (snapshot) => {
-      let total = 0;
-      snapshot.forEach((doc) => { total += doc.data().amount; });
-      setTotalExpenses(total);
-      allLoaded();
-    }, (error) => { console.error("Error fetching monthly expenses:", error); allLoaded(); });
-
-    return () => {
-      unsubExpenses();
-      unsubDeadlines();
-      unsubMonthlyExpenses();
-    };
-
-  }, [user]);
+    setExpenses(mockExpenses);
+    setDeadlines(mockDeadlines);
+    setTotalExpenses(mockExpenses.reduce((sum, exp) => sum + exp.amount, 0));
+    setLoading(false);
+  }, []);
 
 
   return (
