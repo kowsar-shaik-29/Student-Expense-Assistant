@@ -143,7 +143,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
                 <FormItem>
                   <FormLabel>Amount (Optional)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="0.00" {...field} />
+                    <Input type="number" step="0.01" placeholder="₹0.00" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

@@ -7,10 +7,12 @@ import { cn } from '@/lib/utils';
 import { LayoutDashboard, BotMessageSquare } from 'lucide-react';
 import { StudentFinancePalLogo } from '@/components/icons';
 import { UserNav } from '@/components/layout/user-nav';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import Loading from '../loading';
 
 
 const menuItems = [
-  { href: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/auto-detect', label: 'Auto-Detect', icon: BotMessageSquare },
 ];
 
@@ -29,7 +31,7 @@ function Header() {
                         key={item.href}
                         href={item.href}
                         className={cn("transition-colors hover:text-foreground",
-                         pathname === item.href ? 'text-foreground' : 'text-muted-foreground'
+                         pathname === item.href || (item.href === '/dashboard' && pathname === '/') ? 'text-foreground' : 'text-muted-foreground'
                         )}
                     >
                         {item.label}
@@ -44,6 +46,16 @@ function Header() {
 
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
+    const { user, loading } = useAuthContext();
+
+    if (loading) {
+        return <Loading />;
+    }
+
+    if (!user) {
+        // This should be handled by the root page.tsx redirect, but as a fallback
+        return null;
+    }
   return (
     <>
       <Header />

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useToast } from '@/hooks/use-toast';
+import { useAuthContext } from '@/hooks/use-auth-context';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +29,7 @@ const formSchema = z.object({
 export function LoginForm() {
   const router = useRouter();
   const { toast } = useToast();
+  const { login } = useAuthContext();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -39,7 +41,6 @@ export function LoginForm() {
   });
 
   // NOTE: This is a mock login for prototyping purposes.
-  // It will be replaced with actual Firebase authentication later.
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     
@@ -47,18 +48,9 @@ export function LoginForm() {
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     if (values.email === 'student@example.com' && values.password === 'password') {
-      // In a real app, we wouldn't need to do this. The AuthProvider would handle it.
-      // For now, we'll just redirect and assume the provider will pick up a mock user.
-      // To make this work without a full auth overhaul, we'll just navigate.
-      // The `useAuthContext` will need to be adjusted to provide a mock user.
-      
-      // Let's modify the AuthProvider to return a mock user if there's no real user.
-      // For now, let's just navigate. The issue is likely that AuthProvider is blocking.
-      
-      // For the purpose of this prototype, we will just redirect.
-      // We are going to change the AuthProvider to provide a mock user.
+      // Use the login function from the auth context to set the mock user
+      login(values as any); 
       router.replace('/');
-      
     } else {
       toast({
         variant: 'destructive',
