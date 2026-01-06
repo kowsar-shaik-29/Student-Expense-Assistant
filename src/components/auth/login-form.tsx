@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -45,13 +44,13 @@ export function LoginForm() {
     setIsLoading(true);
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
-      router.replace('/dashboard');
+      router.replace('/');
     } catch (error: any) {
       console.error(error);
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message || 'An unexpected error occurred.',
+        description: 'Invalid credentials. Please try again.',
       });
     } finally {
       setIsLoading(false);
@@ -74,7 +73,7 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="name@example.com" {...field} />
+                    <Input placeholder="student@example.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -99,11 +98,8 @@ export function LoginForm() {
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign In
             </Button>
-            <p className="text-sm text-center text-muted-foreground">
-              Don&apos;t have an account?{' '}
-              <Button variant="link" asChild className="p-0 h-auto">
-                <Link href="/signup">Sign up</Link>
-              </Button>
+            <p className="text-sm text-muted-foreground">
+              (Use student@example.com and password)
             </p>
           </CardFooter>
         </form>

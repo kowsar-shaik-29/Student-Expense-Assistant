@@ -61,11 +61,21 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: '',
+      amount: 0,
+      description: '',
+    }
   });
   
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      form.reset();
+      form.reset({
+        title: '',
+        amount: 0,
+        description: '',
+        dueDate: undefined
+      });
     }
     onOpenChange(isOpen);
   };

@@ -33,7 +33,7 @@ function DeadlineItem({ deadline }: { deadline: Deadline }) {
                 <p className="text-sm text-muted-foreground">Due: {format(dueDate, 'PPP')}</p>
             </div>
             <div className="text-right">
-                {deadline.amount && <p className="font-semibold">${deadline.amount.toFixed(2)}</p>}
+                {deadline.amount && <p className="font-semibold">₹{deadline.amount.toFixed(2)}</p>}
             </div>
             <DeadlineActions deadline={deadline} />
         </div>

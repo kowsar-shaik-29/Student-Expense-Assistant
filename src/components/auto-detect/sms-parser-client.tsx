@@ -129,7 +129,7 @@ export function SmsParserClient() {
             <div className="space-y-4 py-4">
                 <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Amount</span>
-                    <span className="font-bold text-lg">${detectedExpense.amount.toFixed(2)}</span>
+                    <span className="font-bold text-lg">₹{detectedExpense.amount.toFixed(2)}</span>
                 </div>
                  <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Transaction Type</span>

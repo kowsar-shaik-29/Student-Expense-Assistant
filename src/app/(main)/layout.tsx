@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -7,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { LayoutDashboard, BotMessageSquare } from 'lucide-react';
 import { StudentFinancePalLogo } from '@/components/icons';
+import { UserNav } from '@/components/layout/user-nav';
 
 
 const menuItems = [
@@ -36,6 +36,8 @@ function Header() {
                     </Link>
                 ))}
             </nav>
+            <div className="flex-1" />
+            <UserNav />
         </header>
     );
 }

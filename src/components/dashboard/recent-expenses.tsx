@@ -20,7 +20,7 @@ function ExpenseItem({ expense }: { expense: Expense }) {
                 <p className="text-sm text-muted-foreground">{expense.note || 'No note'}</p>
             </div>
             <div className="text-right">
-                <p className="font-semibold">${expense.amount.toFixed(2)}</p>
+                <p className="font-semibold">₹{expense.amount.toFixed(2)}</p>
                  <p className="text-sm text-muted-foreground">{expense.paymentMethod}</p>
             </div>
         </div>
