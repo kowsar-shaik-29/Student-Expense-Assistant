@@ -4,11 +4,13 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/constants';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -17,7 +19,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogFooter
+  DialogFooter,
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -36,12 +38,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Loader2 } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { CalendarIcon, Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   amount: z.coerce.number().positive({ message: 'Amount must be positive.' }),
   category: z.string().min(1, { message: 'Category is required.' }),
   paymentMethod: z.string().min(1, { message: 'Payment method is required.' }),
+  date: z.date({ required_error: 'Please select a date.' }),
   note: z.string().optional(),
 });
 
@@ -65,26 +70,28 @@ export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: 
       category: '',
       paymentMethod: '',
       note: '',
-      ...defaultValues
+      date: new Date(),
+      ...defaultValues,
     },
   });
 
   useEffect(() => {
-    if (defaultValues) {
-      form.reset({
-         amount: 0,
-         category: '',
-         paymentMethod: '',
-         note: '',
-        ...defaultValues
-      });
+    if (open) { // Reset form when dialog opens
+        form.reset({
+            amount: 0,
+            category: '',
+            paymentMethod: '',
+            note: '',
+            date: new Date(),
+            ...defaultValues
+        });
     }
-  }, [defaultValues, form]);
+  }, [open, defaultValues, form]);
 
 
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      form.reset({amount: 0, category: '', paymentMethod: '', note: ''});
+      form.reset({amount: 0, category: '', paymentMethod: '', note: '', date: new Date()});
     }
     onOpenChange(isOpen);
   };
@@ -98,6 +105,7 @@ export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: 
 
     addDoc(collection(db, 'users', user.uid, 'expenses'), {
       ...values,
+      date: Timestamp.fromDate(values.date),
       createdAt: serverTimestamp(),
     }).catch((error) => {
       console.error(error);
@@ -151,6 +159,44 @@ export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: 
                       ))}
                     </SelectContent>
                   </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={'outline'}
+                          className={cn(
+                            'w-full pl-3 text-left font-normal',
+                            !field.value && 'text-muted-foreground'
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, 'PPP')
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
                   <FormMessage />
                 </FormItem>
               )}

@@ -5,10 +5,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { EXPENSE_CATEGORIES } from '@/lib/constants';
 import { Skeleton } from '../ui/skeleton';
+import { format } from 'date-fns';
+
+function toDate(timestamp: any): Date {
+  if (timestamp instanceof Date) {
+    return timestamp;
+  }
+  if (timestamp && typeof timestamp.toDate === 'function') {
+    return timestamp.toDate();
+  }
+  return new Date(); // Fallback
+}
 
 function ExpenseItem({ expense }: { expense: Expense }) {
     const categoryInfo = EXPENSE_CATEGORIES.find(c => c.value === expense.category);
     const Icon = categoryInfo?.icon;
+    const expenseDate = toDate(expense.date);
     
     return (
         <div className="flex items-center gap-4">
@@ -17,7 +29,7 @@ function ExpenseItem({ expense }: { expense: Expense }) {
             </div>
             <div className="flex-1">
                 <p className="font-medium">{categoryInfo?.label || expense.category}</p>
-                <p className="text-sm text-muted-foreground">{expense.note || 'No note'}</p>
+                <p className="text-sm text-muted-foreground">{expense.note || format(expenseDate, 'PPP')}</p>
             </div>
             <div className="text-right">
                 <p className="font-semibold">₹{expense.amount.toFixed(2)}</p>

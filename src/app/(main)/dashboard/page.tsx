@@ -9,9 +9,13 @@ import UpcomingDeadlines from '@/components/dashboard/upcoming-deadlines';
 import AddExpenseDialog from '@/components/expenses/add-expense-dialog';
 import AddDeadlineDialog from '@/components/deadlines/add-deadline-dialog';
 import type { Expense, Deadline } from '@/lib/types';
+import { collection, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
+import { db } from '@/lib/firebase/client';
+import { useAuthContext } from '@/hooks/use-auth-context';
 
 
 export default function DashboardPage() {
+  const { user } = useAuthContext();
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [isDeadlineDialogOpen, setDeadlineDialogOpen] = useState(false);
   
@@ -21,23 +25,51 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Mock data fetching
+    if (!user) {
+      setLoading(false);
+      return;
+    };
+
     setLoading(true);
-    const mockExpenses: Expense[] = [
-      { id: '1', amount: 50, category: 'Food', paymentMethod: 'Card', note: 'Lunch', createdAt: new Date() },
-      { id: '2', amount: 250, category: 'Fees', paymentMethod: 'Bank Transfer', note: 'Exam Fee', createdAt: new Date() },
-      { id: '3', amount: 120, category: 'Shopping', paymentMethod: 'UPI', note: 'New book', createdAt: new Date() },
-    ];
-    const mockDeadlines: Deadline[] = [
-      { id: '1', title: 'Tuition Fee', amount: 1500, dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), isPaid: false, createdAt: new Date() },
-      { id: '2', title: 'Hostel Fee', amount: 300, dueDate: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000), isPaid: false, createdAt: new Date() },
-    ];
-    
-    setExpenses(mockExpenses);
-    setDeadlines(mockDeadlines);
-    setTotalExpenses(mockExpenses.reduce((sum, exp) => sum + exp.amount, 0));
-    setLoading(false);
-  }, []);
+
+    const expensesQuery = query(
+      collection(db, 'users', user.uid, 'expenses'),
+      orderBy('date', 'desc'),
+      limit(10)
+    );
+
+    const deadlinesQuery = query(
+      collection(db, 'users', user.uid, 'deadlines'),
+      where('isPaid', '==', false),
+      orderBy('dueDate', 'asc')
+    );
+
+    const unsubscribeExpenses = onSnapshot(expensesQuery, (snapshot) => {
+      const fetchedExpenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
+      setExpenses(fetchedExpenses);
+      const currentMonth = new Date().getMonth();
+      const total = fetchedExpenses
+        .filter(exp => {
+            if(exp.date && typeof (exp.date as any).toDate === 'function') {
+                return (exp.date as any).toDate().getMonth() === currentMonth
+            }
+            return false;
+        })
+        .reduce((sum, exp) => sum + exp.amount, 0);
+      setTotalExpenses(total);
+      setLoading(false);
+    });
+
+    const unsubscribeDeadlines = onSnapshot(deadlinesQuery, (snapshot) => {
+      const fetchedDeadlines = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline));
+      setDeadlines(fetchedDeadlines);
+    });
+
+    return () => {
+      unsubscribeExpenses();
+      unsubscribeDeadlines();
+    };
+  }, [user]);
 
 
   return (

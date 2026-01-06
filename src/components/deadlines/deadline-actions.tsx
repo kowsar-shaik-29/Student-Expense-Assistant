@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
@@ -45,7 +45,8 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
         setExpenseDefaultValues({
             amount: deadline.amount,
             category: 'Fees',
-            note: `Payment for: ${deadline.title}`
+            note: `Payment for: ${deadline.title}`,
+            date: deadline.dueDate instanceof Timestamp ? deadline.dueDate.toDate() : new Date()
         });
         setExpenseDialogOpen(true);
       }

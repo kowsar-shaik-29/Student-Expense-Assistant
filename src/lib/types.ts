@@ -14,6 +14,7 @@ export interface Expense {
   category: string;
   paymentMethod: string;
   note?: string;
+  date: Timestamp | FieldValue | Date;
   createdAt: Timestamp | FieldValue | Date;
 }
 
