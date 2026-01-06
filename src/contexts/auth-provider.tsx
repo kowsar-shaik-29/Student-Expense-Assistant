@@ -1,15 +1,28 @@
 'use client';
 
 import React, { createContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase/client';
+import type { User } from 'firebase/auth';
 import type { UserProfile } from '@/lib/types';
 
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
+}
+
+// Mock user for prototype
+const mockUser = {
+  uid: 'mock-user-id',
+  email: 'student@example.com',
+  displayName: 'Mock Student',
+} as User;
+
+const mockUserProfile: UserProfile = {
+  uid: 'mock-user-id',
+  email: 'student@example.com',
+  displayName: 'Mock Student',
+  hasOnboarded: true,
+  createdAt: new Date(),
 }
 
 export const AuthContext = createContext<AuthContextType>({
@@ -19,10 +32,15 @@ export const AuthContext = createContext<AuthContextType>({
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  // For the prototype, we'll just use a mock user and skip Firebase auth.
+  const [user, setUser] = useState<User | null>(mockUser);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(mockUserProfile);
+  const [loading, setLoading] = useState(false); // Set loading to false as we are not fetching anything
 
+  const value = { user, userProfile, loading };
+
+  // The original Firebase auth logic is commented out below for future reference.
+  /*
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (authUser) => {
       setUser(authUser);
@@ -53,8 +71,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return () => unsubscribe();
   }, []);
+  */
   
-  const value = { user, userProfile, loading };
-
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

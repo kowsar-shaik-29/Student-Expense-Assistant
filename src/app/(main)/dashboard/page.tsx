@@ -21,7 +21,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Mock data fetching since auth is removed
+    // Mock data fetching
     setLoading(true);
     const mockExpenses: Expense[] = [
       { id: '1', amount: 50, category: 'Food', paymentMethod: 'Card', note: 'Lunch', createdAt: new Date() },
