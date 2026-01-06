@@ -87,7 +87,7 @@ export function SmsParserClient() {
         <Bot className="h-4 w-4" />
         <AlertTitle>Prototype Feature</AlertTitle>
         <AlertDescription>
-          This is a simulation using a GenAI model to parse mock SMS data. Click &apos;Auto-detect&apos; to see it in action.
+          This is a simulation using a GenAI model to parse mock SMS data. Click 'Auto-detect' to see it in action.
         </AlertDescription>
       </Alert>
       <Card>
