@@ -95,19 +95,18 @@ export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: 
       return;
     }
     setIsLoading(true);
-    try {
-      await addDoc(collection(db, 'users', user.uid, 'expenses'), {
-        ...values,
-        createdAt: serverTimestamp(),
-      });
-      toast({ title: 'Success', description: 'Expense added successfully.' });
-      handleOpenChange(false);
-    } catch (error: any) {
+
+    addDoc(collection(db, 'users', user.uid, 'expenses'), {
+      ...values,
+      createdAt: serverTimestamp(),
+    }).catch((error) => {
       console.error(error);
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to add expense.' });
-    } finally {
-      setIsLoading(false);
-    }
+    });
+
+    toast({ title: 'Success', description: 'Expense added successfully.' });
+    handleOpenChange(false);
+    setIsLoading(false);
   }
 
   return (
