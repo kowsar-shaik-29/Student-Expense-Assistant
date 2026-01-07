@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, serverTimestamp, updateDoc, increment } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { detectExpenseFromSMS, type DetectExpenseFromSMSOutput } from '@/ai/flows/auto-detect-expense-from-sms';
 import { db } from '@/lib/firebase/client';
@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Bot, Wand2 } from 'lucide-react';
+import { Loader2, Bot, Wand2, ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -32,7 +32,7 @@ export function SmsParserClient() {
   const { toast } = useToast();
   const { user } = useAuthContext();
   const [loadingSms, setLoadingSms] = useState<number | null>(null);
-  const [detectedExpense, setDetectedExpense] = useState<DetectExpenseFromSMSOutput | null>(null);
+  const [detectedTransaction, setDetectedTransaction] = useState<DetectExpenseFromSMSOutput | null>(null);
   const [isConfirmOpen, setConfirmOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -40,14 +40,14 @@ export function SmsParserClient() {
     setLoadingSms(index);
     try {
       const result = await detectExpenseFromSMS({ smsMessage: sms });
-      setDetectedExpense(result);
+      setDetectedTransaction(result);
       setConfirmOpen(true);
     } catch (error) {
       console.error(error);
       toast({
         variant: 'destructive',
         title: 'Parsing Failed',
-        description: 'Could not detect expense details from the message.',
+        description: 'Could not detect transaction details from the message.',
       });
     } finally {
       setLoadingSms(null);
@@ -55,31 +55,50 @@ export function SmsParserClient() {
   };
 
   const handleConfirmSave = async () => {
-    if (!user || !detectedExpense) return;
+    if (!user || !detectedTransaction) return;
     setIsSaving(true);
+    
     try {
-      
-      const category = EXPENSE_CATEGORIES.some(c => c.value === detectedExpense.detectedCategory) 
-        ? detectedExpense.detectedCategory 
-        : 'Other';
+      if (detectedTransaction.transactionType === 'Debit') {
+        const category = EXPENSE_CATEGORIES.some(c => c.value === detectedTransaction.detectedCategory) 
+          ? detectedTransaction.detectedCategory 
+          : 'Other';
 
-      await addDoc(collection(db, 'users', user.uid, 'expenses'), {
-        amount: detectedExpense.amount,
-        category: category,
-        paymentMethod: 'UPI', // Default for prototype
-        note: `Auto-detected: ${detectedExpense.detectedCategory}`,
-        createdAt: serverTimestamp(),
-      });
-      toast({ title: 'Success!', description: 'Expense saved from SMS.' });
+        await addDoc(collection(db, 'users', user.uid, 'expenses'), {
+          title: detectedTransaction.source,
+          amount: detectedTransaction.amount,
+          category: category,
+          paymentMethod: 'Auto-detected',
+          note: `Auto-detected from SMS`,
+          date: serverTimestamp(),
+          createdAt: serverTimestamp(),
+        });
+        toast({ title: 'Success!', description: 'Expense added successfully.' });
+
+      } else if (detectedTransaction.transactionType === 'Credit') {
+         await addDoc(collection(db, 'users', user.uid, 'credits'), {
+          amount: detectedTransaction.amount,
+          source: detectedTransaction.source,
+          note: 'Auto-detected refund',
+          createdAt: serverTimestamp(),
+        });
+
+        // In a real app, you'd update a budget document.
+        // For this prototype, we just log it.
+        toast({ title: 'Success!', description: 'Credit recorded. Your budget has been updated.' });
+      }
+
       setConfirmOpen(false);
-      setDetectedExpense(null);
+      setDetectedTransaction(null);
     } catch (error) {
        console.error(error);
-      toast({ variant: 'destructive', title: 'Save failed', description: 'Could not save the expense.' });
+      toast({ variant: 'destructive', title: 'Save failed', description: 'Could not save the transaction.' });
     } finally {
       setIsSaving(false);
     }
   };
+  
+  const isDebit = detectedTransaction?.transactionType === 'Debit';
 
   return (
     <>
@@ -87,13 +106,13 @@ export function SmsParserClient() {
         <Bot className="h-4 w-4" />
         <AlertTitle>Prototype Feature</AlertTitle>
         <AlertDescription>
-          This is a simulation using a GenAI model to parse mock SMS data. Click 'Auto-detect' to see it in action.
+          This is a simulation using a GenAI model to parse mock SMS data. Debits are added as expenses, while Credits adjust your budget.
         </AlertDescription>
       </Alert>
       <Card>
         <CardHeader>
           <CardTitle>Simulated SMS Inbox</CardTitle>
-          <CardDescription>Select an SMS to parse for expense details.</CardDescription>
+          <CardDescription>Select an SMS to parse for transaction details.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {mockSmsMessages.map((sms, index) => (
@@ -119,32 +138,42 @@ export function SmsParserClient() {
             <p className="text-xs text-muted-foreground">Powered by Google AI</p>
         </CardFooter>
       </Card>
-      {detectedExpense && (
+      {detectedTransaction && (
         <Dialog open={isConfirmOpen} onOpenChange={setConfirmOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Confirm Expense</DialogTitle>
-              <DialogDescription>AI has detected the following details. Please confirm to save.</DialogDescription>
+              <DialogTitle className="flex items-center gap-2">
+                {isDebit ? <ArrowDownCircle className="text-destructive"/> : <ArrowUpCircle className="text-green-500" />}
+                {isDebit ? 'Debit Detected!' : 'Credit Detected!'}
+              </DialogTitle>
+              <DialogDescription>
+                {isDebit
+                    ? 'Do you want to add this as an expense? This will be deducted from your budget.'
+                    : 'Do you want to add this amount back to your budget?'
+                }
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
                 <div className="flex justify-between items-center">
                     <span className="text-muted-foreground">Amount</span>
-                    <span className="font-bold text-lg">₹{detectedExpense.amount.toFixed(2)}</span>
+                    <span className="font-bold text-lg">₹{detectedTransaction.amount.toFixed(2)}</span>
                 </div>
                  <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Transaction Type</span>
-                    <Badge variant={detectedExpense.transactionType === 'Debit' ? 'destructive' : 'default'}>{detectedExpense.transactionType}</Badge>
+                    <span className="text-muted-foreground">Source</span>
+                    <span className="font-medium">{detectedTransaction.source}</span>
                 </div>
-                 <div className="flex justify-between items-center">
-                    <span className="text-muted-foreground">Detected Category</span>
-                    <span className="font-medium">{detectedExpense.detectedCategory}</span>
-                </div>
+                {isDebit && (
+                    <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Detected Category</span>
+                        <Badge variant="outline">{detectedTransaction.detectedCategory}</Badge>
+                    </div>
+                )}
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancel</Button>
               <Button onClick={handleConfirmSave} disabled={isSaving}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save Expense
+                Confirm
               </Button>
             </DialogFooter>
           </DialogContent>

@@ -21,7 +21,8 @@ export type DetectExpenseFromSMSInput = z.infer<typeof DetectExpenseFromSMSInput
 const DetectExpenseFromSMSOutputSchema = z.object({
   amount: z.number().describe('The amount of the transaction.'),
   transactionType: z.enum(['Debit', 'Credit']).describe('The type of transaction (Debit or Credit).'),
-  detectedCategory: z.string().describe('The inferred category of the expense.'),
+  detectedCategory: z.string().describe('The inferred category of the expense (e.g., Food, Travel, Shopping).'),
+  source: z.string().describe('The source of the transaction (e.g., STARBUCKS, Zomato, MakeMyTrip, UPI).'),
 });
 export type DetectExpenseFromSMSOutput = z.infer<typeof DetectExpenseFromSMSOutputSchema>;
 
@@ -33,9 +34,14 @@ const detectExpenseFromSMSPrompt = ai.definePrompt({
   name: 'detectExpenseFromSMSPrompt',
   input: {schema: DetectExpenseFromSMSInputSchema},
   output: {schema: DetectExpenseFromSMSOutputSchema},
-  prompt: `You are an AI assistant that extracts expense information from SMS messages.
-  Given the following SMS message, extract the transaction amount, transaction type (Debit or Credit), and infer the expense category.
-  Return the information in JSON format.
+  prompt: `You are an AI assistant that extracts transaction information from SMS messages.
+  Given the following SMS message, extract the transaction amount, source (vendor or payment method), transaction type, and infer the expense category.
+
+  - Transaction Type Rules:
+    - If the message contains "debited", "spent", "paid", or "transaction of", classify it as "Debit".
+    - If the message contains "credited", "refund", or "received", classify it as "Credit".
+
+  - Return the information in the required JSON format.
 
   SMS Message: {{{smsMessage}}}
   `,
