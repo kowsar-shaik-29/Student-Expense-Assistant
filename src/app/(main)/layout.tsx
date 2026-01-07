@@ -4,9 +4,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import Loading from '../loading';
-import AppSidebar from '@/components/layout/sidebar';
-import Header from '@/components/layout/header';
-import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
+import AppHeader from '@/components/layout/header';
 
 export default function MainLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuthContext();
@@ -24,14 +22,11 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar />
-      <SidebarInset>
-        <Header />
-        <main className="flex-1 p-4 md:p-6 lg:p-8">
-            {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex min-h-screen w-full flex-col">
+      <AppHeader />
+      <main className="flex-1 p-4 md:p-6 lg:p-8">
+        {children}
+      </main>
+    </div>
   );
 }

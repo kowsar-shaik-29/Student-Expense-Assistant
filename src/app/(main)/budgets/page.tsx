@@ -15,8 +15,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Loader2, Trash2 } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Loader2 } from 'lucide-react';
 
 
 const budgetFormSchema = z.object({
@@ -35,22 +34,29 @@ export default function BudgetsPage() {
     const { user } = useAuthContext();
     const { toast } = useToast();
     const [budget, setBudget] = useState<Budget | null>(null);
-    const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const monthStart = startOfMonth(new Date());
 
     const form = useForm<BudgetFormValues>({
         resolver: zodResolver(budgetFormSchema),
+        defaultValues: {
+            monthlyLimit: 5000,
+            weeklyLimit: 1250,
+            dailyLimit: 180,
+            categoryBudgets: EXPENSE_CATEGORIES.map(cat => ({
+                category: cat.value,
+                limit: 0
+            }))
+        }
     });
 
-    const { fields, append, remove } = useFieldArray({
+    const { fields } = useFieldArray({
         control: form.control,
         name: 'categoryBudgets'
     });
 
     useEffect(() => {
         if (!user) return;
-        setLoading(true);
         const budgetQuery = query(
             collection(db, 'users', user.uid, 'budgets'),
             where('month', '==', Timestamp.fromDate(monthStart))
@@ -70,18 +76,7 @@ export default function BudgetsPage() {
                         limit: budgetData.categoryBudgets?.[cat.value] || 0
                     }))
                 });
-            } else {
-                 form.reset({
-                    monthlyLimit: 5000,
-                    weeklyLimit: 1250,
-                    dailyLimit: 180,
-                    categoryBudgets: EXPENSE_CATEGORIES.map(cat => ({
-                        category: cat.value,
-                        limit: 0
-                    }))
-                });
             }
-            setLoading(false);
         });
 
         return () => unsubscribe();
@@ -114,26 +109,6 @@ export default function BudgetsPage() {
         } finally {
             setIsSaving(false);
         }
-    }
-
-    if (loading) {
-        return (
-            <div className="space-y-6">
-                <Skeleton className="h-10 w-1/3" />
-                <Skeleton className="h-8 w-2/3" />
-                <Card>
-                    <CardHeader>
-                        <Skeleton className="h-6 w-1/4" />
-                        <Skeleton className="h-4 w-1/2" />
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                        <Skeleton className="h-10 w-full" />
-                    </CardContent>
-                </Card>
-            </div>
-        );
     }
     
     return (

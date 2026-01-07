@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User, Settings } from 'lucide-react';
+import { LogOut, User, Settings, LifeBuoy } from 'lucide-react';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useRouter } from 'next/navigation';
 
@@ -65,6 +65,10 @@ export function UserNav() {
         <DropdownMenuItem onClick={() => router.push('/budgets')}>
             <Settings className="mr-2 h-4 w-4" />
             <span>Budgets</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem className="md:hidden">
+            <LifeBuoy className="mr-2 h-4 w-4" />
+            <span>Support</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout}>
