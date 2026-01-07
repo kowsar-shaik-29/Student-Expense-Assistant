@@ -67,7 +67,7 @@ export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: 
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
-      amount: undefined,
+      amount: '' as any,
       category: '',
       note: '',
       date: new Date(),
@@ -79,7 +79,7 @@ export default function AddExpenseDialog({ open, onOpenChange, defaultValues }: 
     if (open) { 
         form.reset({
             title: '',
-            amount: undefined,
+            amount: '' as any,
             category: '',
             note: '',
             date: new Date(),
