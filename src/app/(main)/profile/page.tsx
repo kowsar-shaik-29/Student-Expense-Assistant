@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProfilePage() {
     const { user, db, loading: authLoading } = useAuthContext();
-    const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0, badge: 'Bronze' });
+    const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 500, badge: 'Gold' });
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -27,7 +27,7 @@ export default function ProfilePage() {
                 setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
             } else {
                 // Initialize rewards if they don't exist
-                setDoc(pointsRef, { points: 0, badge: 'Bronze' });
+                setDoc(pointsRef, { points: 500, badge: 'Gold' });
             }
             setLoading(false);
         }, (error) => {

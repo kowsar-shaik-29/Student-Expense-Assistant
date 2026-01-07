@@ -39,7 +39,7 @@ export default function DashboardPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [budget, setBudget] = useState<Budget | null>(null);
-  const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0, badge: 'Bronze' });
+  const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 500, badge: 'Gold' });
   const [loading, setLoading] = useState(true);
 
   // State for auto-detect feature
@@ -65,7 +65,7 @@ export default function DashboardPage() {
         setExpenses([]);
         setDeadlines([]);
         setBudget(null);
-        setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
+        setRewards({ id: 'userPoints', points: 500, badge: 'Gold' });
         return;
     };
 
@@ -126,7 +126,7 @@ export default function DashboardPage() {
       if (doc.exists()) {
         setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
       } else {
-        setDoc(pointsRef, { points: 0, badge: 'Bronze' }); // Initialize if doesn't exist
+        setDoc(pointsRef, { points: 500, badge: 'Gold' }); // Initialize if doesn't exist
       }
     });
 
@@ -260,7 +260,7 @@ export default function DashboardPage() {
           totalExpenses={totalMonthlySpending}
           remainingBudget={remainingBudget}
           rewardPoints={rewards.points} 
-          badge={rewards.badge || 'Bronze'}
+          badge={rewards.badge || 'Gold'}
           loading={loading}
         />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
