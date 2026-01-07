@@ -4,7 +4,7 @@ import React, { createContext, useState, ReactNode, useEffect } from 'react';
 import type { User } from 'firebase/auth';
 import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getFirestore, doc, type Firestore } from 'firebase/firestore';
 import { validatedFirebaseConfig } from '@/lib/firebase/config';
 
 interface AuthContextType {
