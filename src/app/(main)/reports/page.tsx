@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, onSnapshot, query, orderBy, where } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, where, doc } from 'firebase/firestore';
 import { startOfMonth, endOfMonth, format, subMonths } from 'date-fns';
 import type { Expense, RewardState } from '@/lib/types';
 import { useAuthContext } from '@/hooks/use-auth-context';
