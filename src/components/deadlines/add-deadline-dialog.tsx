@@ -65,6 +65,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
       title: '',
       amount: 0,
       description: '',
+      dueDate: new Date(),
     }
   });
   
@@ -74,7 +75,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
         title: '',
         amount: 0,
         description: '',
-        dueDate: undefined
+        dueDate: new Date()
       });
     }
     onOpenChange(isOpen);
