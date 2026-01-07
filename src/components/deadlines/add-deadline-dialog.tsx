@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -42,10 +43,10 @@ import {
 import { CalendarIcon, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+// Schema for all fields EXCEPT the date, which is handled separately.
 const formSchema = z.object({
   title: z.string().min(1, { message: 'Title is required.' }),
   amount: z.coerce.number().optional(),
-  dueDate: z.date({ required_error: 'A due date is required.' }),
   description: z.string().optional(),
 });
 
@@ -58,6 +59,9 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
   const { user } = useAuthContext();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  // Controlled state for the due date as requested.
+  const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
+  const [dueDateError, setDueDateError] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -70,17 +74,27 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
   
   const handleOpenChange = (isOpen: boolean) => {
     if (!isOpen) {
-      form.reset({
-        title: '',
-        amount: 0,
-        description: '',
-        dueDate: undefined
-      });
+      form.reset();
+      setDueDate(undefined);
+      setDueDateError(null);
     }
     onOpenChange(isOpen);
   };
+  
+  useEffect(() => {
+    // Clear the error message when a date is selected
+    if(dueDate) {
+        setDueDateError(null);
+    }
+  }, [dueDate]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    // Manual validation for the due date
+    if (!dueDate) {
+      setDueDateError('Please select a due date.');
+      return;
+    }
+      
     if (!user) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
       return;
@@ -89,7 +103,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
     try {
       await addDoc(collection(db, 'users', user.uid, 'deadlines'), {
         ...values,
-        dueDate: Timestamp.fromDate(values.dueDate),
+        dueDate: Timestamp.fromDate(dueDate), // Save the controlled state date
         isPaid: false,
         createdAt: serverTimestamp(),
       });
@@ -149,45 +163,36 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="dueDate"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Due Date</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={'outline'}
-                          className={cn(
-                            'w-full pl-3 text-left font-normal',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, 'PPP')
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        disabled={(date) => date < new Date('1900-01-01')}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            
+            {/* Due Date field using controlled state */}
+            <FormItem className="flex flex-col">
+              <FormLabel>Due Date</FormLabel>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant={'outline'}
+                    className={cn(
+                      'w-full justify-start text-left font-normal',
+                      !dueDate && 'text-muted-foreground'
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {dueDate ? format(dueDate, 'PPP') : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={dueDate}
+                    onSelect={setDueDate}
+                    disabled={(date) => date < new Date('1900-01-01')}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+              {dueDateError && <p className="text-sm font-medium text-destructive">{dueDateError}</p>}
+            </FormItem>
+
             <FormField
               control={form.control}
               name="description"

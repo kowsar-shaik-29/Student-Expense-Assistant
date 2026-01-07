@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,34 +20,42 @@ import { DeadlineActions } from '@/components/deadlines/deadline-actions';
 function toDate(timestamp: any): Date {
   if (timestamp instanceof Date) return timestamp;
   if (timestamp instanceof Timestamp) return timestamp.toDate();
-  // A fallback for other potential timestamp-like objects
   if (timestamp && typeof timestamp.toDate === 'function') return timestamp.toDate();
-  // Return a clearly invalid date if the input is not convertible
   return new Date(NaN);
 }
 
 function DeadlineItem({ deadline }: { deadline: Deadline }) {
     const dueDate = toDate(deadline.dueDate);
     
-    // Guard against invalid dates
     if (isNaN(dueDate.getTime())) {
-        return null; // Or render some error state
+        return null; 
     }
 
     const now = new Date();
     const isOverdue = !deadline.isPaid && isPast(dueDate) && !isToday(dueDate);
-    const isUpcoming = !deadline.isPaid && !isOverdue && isWithinInterval(dueDate, { start: now, end: addDays(now, 7) });
+    const isUpcoming = !deadline.isPaid && !isOverdue;
+
+    let badge = null;
+    if (deadline.isPaid) {
+        badge = <Badge className="bg-green-500 hover:bg-green-600">Paid</Badge>;
+    } else if (isOverdue) {
+        badge = <Badge variant="destructive">Overdue</Badge>;
+    } else if (isUpcoming) {
+        const daysUntil = Math.round((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (daysUntil <= 7) {
+            badge = <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Upcoming</Badge>;
+        }
+    }
+
 
     return (
         <div className="flex items-start gap-4 group border-b pb-4 last:border-b-0">
             <div className="flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-medium">{deadline.title}</p>
-                    {deadline.isPaid && <Badge className="bg-green-500 hover:bg-green-600">Paid</Badge>}
-                    {isUpcoming && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Upcoming</Badge>}
-                    {isOverdue && <Badge variant="destructive">Overdue</Badge>}
+                    {badge}
                 </div>
-                <p className="text-sm text-muted-foreground">Due: {format(dueDate, 'PPP')}</p>
+                <p className="text-sm text-muted-foreground">Due: {format(dueDate, 'dd MMM, yyyy')}</p>
                  {deadline.description && <p className="text-xs text-muted-foreground pt-1">{deadline.description}</p>}
             </div>
             <div className="text-right">
