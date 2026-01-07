@@ -87,12 +87,13 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
 
   const handleDelete = async () => {
     if (!user || !deadline.id) return;
-    try {
-      await deleteDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id));
-      toast({ title: 'Success', description: 'Deadline deleted.' });
-    } catch (error) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete deadline.' });
-    }
+    deleteDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id))
+      .then(() => {
+        toast({ title: 'Success', description: 'Deadline deleted.' });
+      })
+      .catch(() => {
+        toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete deadline.' });
+      });
     setDeleteDialogOpen(false);
   };
 

@@ -37,34 +37,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Loader2 } from 'lucide-react';
-
-const currentYear = new Date().getFullYear();
-const years = Array.from({ length: 10 }, (_, i) => currentYear + i);
-const months = [
-  { value: 0, label: 'January' },
-  { value: 1, label: 'February' },
-  { value: 2, label: 'March' },
-  { value: 3, label: 'April' },
-  { value: 4, label: 'May' },
-  { value: 5, label: 'June' },
-  { value: 6, label: 'July' },
-  { value: 7, label: 'August' },
-  { value: 8, label: 'September' },
-  { value: 9, label: 'October' },
-  { value: 10, label: 'November' },
-  { value: 11, label: 'December' },
-];
-const days = Array.from({ length: 31 }, (_, i) => i + 1);
-
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CalendarIcon } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
   title: z.string().min(1, { message: 'Title is required.' }),
   amount: z.coerce.number().optional(),
   description: z.string().optional(),
-  dueDay: z.coerce.number({ required_error: 'Day is required.' }),
-  dueMonth: z.coerce.number({ required_error: 'Month is required.' }),
-  dueYear: z.coerce.number({ required_error: 'Year is required.' }),
+  dueDate: z.date({ required_error: 'Please select a due date.' }),
 });
+
+type FormValues = z.infer<typeof formSchema>;
 
 interface AddDeadlineDialogProps {
   open: boolean;
@@ -76,7 +62,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: '',
@@ -92,19 +78,16 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
     onOpenChange(isOpen);
   };
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: FormValues) {
     if (!user) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
       return;
     }
     setIsLoading(true);
 
-    const { dueDay, dueMonth, dueYear, ...restOfValues } = values;
-    const dueDate = new Date(dueYear, dueMonth, dueDay);
-
     addDoc(collection(db, 'users', user.uid, 'deadlines'), {
-      ...restOfValues,
-      dueDate: Timestamp.fromDate(dueDate),
+      ...values,
+      dueDate: Timestamp.fromDate(values.dueDate),
       isPaid: false,
       status: 'upcoming',
       createdAt: serverTimestamp(),
@@ -164,63 +147,47 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="dueDate"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>Due Date</FormLabel>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <FormControl>
+                        <Button
+                          variant={'outline'}
+                          className={cn(
+                            'w-full pl-3 text-left font-normal',
+                            !field.value && 'text-muted-foreground'
+                          )}
+                        >
+                          {field.value ? (
+                            format(field.value, 'PPP')
+                          ) : (
+                            <span>Pick a date</span>
+                          )}
+                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                        </Button>
+                      </FormControl>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={field.value}
+                        onSelect={field.onChange}
+                        disabled={(date) => date < new Date()}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             
-            <div>
-              <FormLabel>Due Date</FormLabel>
-              <div className="grid grid-cols-3 gap-2 mt-2">
-                <FormField
-                  control={form.control}
-                  name="dueDay"
-                  render={({ field }) => (
-                    <FormItem>
-                      <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Day" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {days.map(day => <SelectItem key={day} value={String(day)}>{day}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="dueMonth"
-                  render={({ field }) => (
-                    <FormItem>
-                      <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Month" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {months.map(month => <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                       <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="dueYear"
-                  render={({ field }) => (
-                    <FormItem>
-                      <Select onValueChange={field.onChange} defaultValue={field.value?.toString()}>
-                        <FormControl>
-                          <SelectTrigger><SelectValue placeholder="Year" /></SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {years.map(year => <SelectItem key={year} value={String(year)}>{year}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
 
             <FormField
               control={form.control}
