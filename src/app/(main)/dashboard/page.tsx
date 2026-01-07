@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { endOfMonth, format, startOfMonth } from 'date-fns';
 import type { Expense } from '@/lib/types';
@@ -13,6 +13,7 @@ import ExpenseList from '@/components/expenses/expense-list';
 import ExpenseDialog from '@/components/expenses/expense-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DatePickerWithPresets } from '@/components/ui/date-picker-with-presets';
+import type { DateRange } from 'react-day-picker';
 
 export default function DashboardPage() {
   const { user } = useAuthContext();
@@ -69,6 +70,14 @@ export default function DashboardPage() {
     setExpenseDialogOpen(true);
   };
 
+  const handleDateChange = useCallback((date: DateRange | undefined) => {
+    if (date?.from && date?.to) {
+        setDateRange({ from: date.from, to: date.to });
+    } else {
+        setDateRange({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) });
+    }
+  }, []);
+
   return (
     <div className="container mx-auto p-4 md:p-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -90,15 +99,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
-             <DatePickerWithPresets 
-                onDateChange={(date) => {
-                    if(date?.from && date?.to) {
-                        setDateRange({from: date.from, to: date.to})
-                    } else {
-                        setDateRange({from: startOfMonth(new Date()), to: endOfMonth(new Date())})
-                    }
-                }}
-             />
+             <DatePickerWithPresets onDateChange={handleDateChange} />
           </CardHeader>
           <CardContent>
             {loading ? <Skeleton className="h-8 w-36" /> : 
