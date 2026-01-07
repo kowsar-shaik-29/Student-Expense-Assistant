@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, onSnapshot, query, orderBy, where, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, where, Timestamp, doc } from 'firebase/firestore';
 import { startOfMonth, endOfMonth } from 'date-fns';
-import type { Expense, Deadline, Budget } from '@/lib/types';
+import type { Expense, Deadline, Budget, RewardState } from '@/lib/types';
 import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
+import { useDeadlineProcessor } from '@/hooks/use-deadline-processor';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,15 +14,30 @@ import StatsCards from '@/components/dashboard/stats-cards';
 import RecentExpenses from '@/components/dashboard/recent-expenses';
 import UpcomingDeadlines from '@/components/dashboard/upcoming-deadlines';
 import AddExpenseDialog from '@/components/expenses/add-expense-dialog';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Terminal } from 'lucide-react';
 
 export default function DashboardPage() {
   const { user } = useAuthContext();
+  useDeadlineProcessor(); // This hook handles alerts and penalties
+
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
   
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [budget, setBudget] = useState<Budget | null>(null);
+  const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0 });
   const [loading, setLoading] = useState(true);
+
+  const activePenalties = useMemo(() => {
+    const today = new Date();
+    return deadlines.filter(d => {
+        const dueDate = d.dueDate instanceof Date ? d.dueDate : (d.dueDate as any).toDate();
+        const remainingDays = (dueDate.getTime() - today.getTime()) / (1000 * 3600 * 24);
+        return !d.isPaid && remainingDays < 5 && remainingDays >=0;
+    }).length > 0;
+  }, [deadlines]);
+
 
   useEffect(() => {
     if (!user) return;
@@ -43,6 +59,8 @@ export default function DashboardPage() {
       collection(db, 'users', user.uid, 'budgets'),
        where('month', '==', Timestamp.fromDate(monthStart))
     );
+    
+    const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
 
     const unsubExpenses = onSnapshot(expensesQuery, (snapshot) => {
       const fetchedExpenses = snapshot.docs.map(
@@ -64,7 +82,6 @@ export default function DashboardPage() {
             const budgetDoc = snapshot.docs[0];
             setBudget({ id: budgetDoc.id, ...budgetDoc.data() } as Budget);
         } else {
-            // Set a default mock budget if none exists for the month
             setBudget({
                 id: 'mock-budget',
                 monthlyLimit: 5000,
@@ -75,11 +92,22 @@ export default function DashboardPage() {
             });
         }
     });
+    
+    const unsubRewards = onSnapshot(pointsRef, (doc) => {
+        if (doc.exists()) {
+            setRewards(doc.data() as RewardState);
+        } else {
+            // Initialize points if they don't exist
+            setDoc(pointsRef, { points: 1000 });
+            setRewards({ id: 'userPoints', points: 1000 });
+        }
+    });
 
     return () => {
       unsubExpenses();
       unsubDeadlines();
       unsubBudget();
+      unsubRewards();
     };
   }, [user]);
 
@@ -123,12 +151,22 @@ export default function DashboardPage() {
         </Button>
       </div>
 
+      {activePenalties && (
+         <Alert variant="destructive" className="mb-6">
+            <Terminal className="h-4 w-4" />
+            <AlertTitle>Penalty Active!</AlertTitle>
+            <AlertDescription>
+                You have deadlines approaching in less than 5 days. Points are being deducted daily.
+            </AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid gap-6">
         <StatsCards 
           totalExpenses={totalMonthlySpending}
           remainingBudget={remainingBudget}
-          rewardPoints={1337} // Mock data
-          badge="Gold" // Mock data
+          rewardPoints={rewards.points} 
+          badge="Gold"
           loading={loading}
         />
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

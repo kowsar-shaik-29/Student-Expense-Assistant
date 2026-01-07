@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, updateDoc, deleteDoc, Timestamp } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, Timestamp, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
@@ -26,6 +26,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { MoreVertical, CheckCircle, Trash2 } from 'lucide-react';
 import AddExpenseDialog from '../expenses/add-expense-dialog';
+import { differenceInCalendarDays, startOfDay } from 'date-fns';
 
 export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   const { user } = useAuthContext();
@@ -36,11 +37,31 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
 
   const handleMarkAsPaid = async (andAddExpense: boolean) => {
     if (!user || !deadline.id) return;
+
+    const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
+    const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
+    
     try {
-      const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
-      await updateDoc(deadlineRef, { isPaid: true });
+      await updateDoc(deadlineRef, { isPaid: true, status: 'paid' });
       toast({ title: 'Success', description: 'Deadline marked as paid.' });
       
+      const dueDate = deadline.dueDate instanceof Date ? deadline.dueDate : (deadline.dueDate as any).toDate();
+      const remainingDays = differenceInCalendarDays(dueDate, startOfDay(new Date()));
+
+      // --- REWARD LOGIC ---
+      if (remainingDays > 15) {
+          const pointsDoc = await getDoc(pointsRef);
+          const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 0;
+          const newPoints = currentPoints + 50;
+          
+          await setDoc(pointsRef, { points: newPoints });
+          toast({
+              title: '🎉 Early Payment Reward!',
+              description: '+50 reward points added to your account.',
+              className: 'bg-green-100 dark:bg-green-900',
+          });
+      }
+
       if (andAddExpense && deadline.amount) {
         setExpenseDefaultValues({
             amount: deadline.amount,
@@ -51,6 +72,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
         setExpenseDialogOpen(true);
       }
     } catch (error) {
+      console.error(error);
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to update deadline.' });
     }
   };

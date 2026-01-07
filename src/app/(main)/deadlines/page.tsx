@@ -12,7 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AddDeadlineDialog from '@/components/deadlines/add-deadline-dialog';
-import { format, isPast, isToday, isWithinInterval, addDays } from 'date-fns';
+import { format, isPast, isToday } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { DeadlineActions } from '@/components/deadlines/deadline-actions';
@@ -31,22 +31,18 @@ function DeadlineItem({ deadline }: { deadline: Deadline }) {
         return null; 
     }
 
-    const now = new Date();
     const isOverdue = !deadline.isPaid && isPast(dueDate) && !isToday(dueDate);
-    const isUpcoming = !deadline.isPaid && !isOverdue;
-
+    const now = new Date();
+    const remainingDays = Math.ceil((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    
     let badge = null;
-    if (deadline.isPaid) {
-        badge = <Badge className="bg-green-500 hover:bg-green-600">Paid</Badge>;
-    } else if (isOverdue) {
+    if (deadline.isPaid || deadline.status === 'paid') {
+        badge = <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200">Paid</Badge>;
+    } else if (isOverdue || deadline.status === 'overdue') {
         badge = <Badge variant="destructive">Overdue</Badge>;
-    } else if (isUpcoming) {
-        const daysUntil = Math.round((dueDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-        if (daysUntil <= 7) {
-            badge = <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Upcoming</Badge>;
-        }
+    } else if (remainingDays <= 7) {
+        badge = <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Upcoming</Badge>;
     }
-
 
     return (
         <div className="flex items-start gap-4 group border-b pb-4 last:border-b-0">
