@@ -40,33 +40,27 @@ export function LoginForm() {
     },
   });
 
-  // NOTE: This is a mock login for prototyping purposes.
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    if (values.email === 'student@example.com' && values.password === 'password') {
-      // Use the login function from the auth context to set the mock user
-      login(values as any); 
-      router.replace('/');
-    } else {
+    try {
+      await login(values.email, values.password);
+      router.replace('/dashboard');
+    } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
         description: 'Invalid credentials. Please try again.',
       });
+    } finally {
+      setIsLoading(false);
     }
-    
-    setIsLoading(false);
   }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Welcome Back</CardTitle>
-        <CardDescription>Enter your credentials to access your account.</CardDescription>
+        <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
       </CardHeader>
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -103,8 +97,8 @@ export function LoginForm() {
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Sign In
             </Button>
-            <p className="text-sm text-muted-foreground">
-              (Use student@example.com and password)
+            <p className="text-center text-sm text-muted-foreground">
+              (Use <code className="bg-muted px-1.5 py-1 rounded-sm">student@example.com</code> and <code className="bg-muted px-1.5 py-1 rounded-sm">password</code>)
             </p>
           </CardFooter>
         </form>

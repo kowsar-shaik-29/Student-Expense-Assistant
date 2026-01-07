@@ -1,72 +1,66 @@
 'use client';
 
-import React, { createContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase/client';
-import type { UserProfile } from '@/lib/types';
+import React, { createContext, useState, ReactNode, useEffect } from 'react';
+import type { User } from 'firebase/auth';
 
 interface AuthContextType {
   user: User | null;
-  userProfile: UserProfile | null;
   loading: boolean;
-  login: (user: User) => void;
-  logout: () => void;
+  login: (email: string, pass: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
 // Mock user for prototype login
 const mockUser = {
-  uid: 'mock-user-id',
+  uid: 'mock-user-uid-12345',
   email: 'student@example.com',
-  displayName: 'Mock Student',
+  displayName: 'Valued Student',
 } as User;
 
-const mockUserProfile: UserProfile = {
-  uid: 'mock-user-id',
-  email: 'student@example.com',
-  displayName: 'Mock Student',
-  hasOnboarded: true,
-  createdAt: new Date(),
-}
 
 export const AuthContext = createContext<AuthContextType>({
   user: null,
-  userProfile: null,
   loading: true,
-  login: () => {},
-  logout: () => {},
+  login: async () => {},
+  logout: async () => {},
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // This is a mock login for prototype purposes.
-  const login = (loggedInUser: User) => {
-    // In a real scenario, this would come after successful Firebase login.
-    // Here we'll just set the mock user.
-    if (loggedInUser.email === 'student@example.com') {
-      setUser(mockUser);
-      setUserProfile(mockUserProfile);
-    }
-    setLoading(false);
-  };
-  
-  const logout = () => {
-      setUser(null);
-      setUserProfile(null);
-      setLoading(false);
-  };
-
-
+  // On initial load, check if we have a user in session storage to persist login
+  // For the prototype, we want to log in every time, so we keep this commented out.
   useEffect(() => {
-    // This effect keeps the component simple for now.
-    // In a real app, you'd use onAuthStateChanged here to persist sessions.
+    // const storedUser = sessionStorage.getItem('user');
+    // if (storedUser) {
+    //   setUser(JSON.parse(storedUser));
+    // }
     setLoading(false);
   }, []);
 
-  const value = { user, userProfile, loading, login, logout };
+
+  const login = async (email: string, pass: string) => {
+    setLoading(true);
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    if (email === 'student@example.com' && pass === 'password') {
+      setUser(mockUser);
+      // sessionStorage.setItem('user', JSON.stringify(mockUser)); // Disabled for prototype
+      setLoading(false);
+    } else {
+      setLoading(false);
+      throw new Error('Invalid credentials');
+    }
+  };
+  
+  const logout = async () => {
+    setUser(null);
+    // sessionStorage.removeItem('user'); // Disabled for prototype
+  };
+
+  const value = { user, loading, login, logout };
   
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

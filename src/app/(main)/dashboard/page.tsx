@@ -1,107 +1,129 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { PlusCircle } from 'lucide-react';
-import StatsCards from '@/components/dashboard/stats-cards';
-import RecentExpenses from '@/components/dashboard/recent-expenses';
-import UpcomingDeadlines from '@/components/dashboard/upcoming-deadlines';
-import AddExpenseDialog from '@/components/expenses/add-expense-dialog';
-import AddDeadlineDialog from '@/components/deadlines/add-deadline-dialog';
-import type { Expense, Deadline } from '@/lib/types';
-import { collection, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
+import { useState, useEffect, useMemo } from 'react';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { endOfMonth, format, startOfMonth } from 'date-fns';
+import type { Expense } from '@/lib/types';
 import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
-
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PlusCircle } from 'lucide-react';
+import ExpenseList from '@/components/expenses/expense-list';
+import ExpenseDialog from '@/components/expenses/expense-dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+import { DatePickerWithPresets } from '@/components/ui/date-picker-with-presets';
 
 export default function DashboardPage() {
   const { user } = useAuthContext();
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
-  const [isDeadlineDialogOpen, setDeadlineDialogOpen] = useState(false);
-  
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [deadlines, setDeadlines] = useState<Deadline[]>([]);
-  const [totalExpenses, setTotalExpenses] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
+  const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
+    from: startOfMonth(new Date()),
+    to: endOfMonth(new Date()),
+  });
 
   useEffect(() => {
-    if (!user) {
-      setLoading(false);
-      return;
-    };
+    if (!user) return;
 
     setLoading(true);
-
     const expensesQuery = query(
       collection(db, 'users', user.uid, 'expenses'),
-      orderBy('date', 'desc'),
-      limit(10)
+      orderBy('date', 'desc')
     );
 
-    const deadlinesQuery = query(
-      collection(db, 'users', user.uid, 'deadlines'),
-      where('isPaid', '==', false),
-      orderBy('dueDate', 'asc')
-    );
-
-    const unsubscribeExpenses = onSnapshot(expensesQuery, (snapshot) => {
-      const fetchedExpenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
+    const unsubscribe = onSnapshot(expensesQuery, (snapshot) => {
+      const fetchedExpenses = snapshot.docs.map(
+        (doc) => ({ id: doc.id, ...doc.data() } as Expense)
+      );
       setExpenses(fetchedExpenses);
-      const currentMonth = new Date().getMonth();
-      const total = fetchedExpenses
-        .filter(exp => {
-            if(exp.date && typeof (exp.date as any).toDate === 'function') {
-                return (exp.date as any).toDate().getMonth() === currentMonth
-            }
-            return false;
-        })
-        .reduce((sum, exp) => sum + exp.amount, 0);
-      setTotalExpenses(total);
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching expenses:", error);
       setLoading(false);
     });
 
-    const unsubscribeDeadlines = onSnapshot(deadlinesQuery, (snapshot) => {
-      const fetchedDeadlines = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline));
-      setDeadlines(fetchedDeadlines);
-    });
-
-    return () => {
-      unsubscribeExpenses();
-      unsubscribeDeadlines();
-    };
+    return () => unsubscribe();
   }, [user]);
 
+  const filteredExpenses = useMemo(() => {
+    return expenses.filter((expense) => {
+      const expenseDate = expense.date && (expense.date as any).toDate ? (expense.date as any).toDate() : new Date();
+      return expenseDate >= dateRange.from && expenseDate <= dateRange.to;
+    });
+  }, [expenses, dateRange]);
+
+  const totalExpenses = useMemo(() => {
+    return filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+  }, [filteredExpenses]);
+
+  const handleAddExpense = () => {
+    setSelectedExpense(null);
+    setExpenseDialogOpen(true);
+  };
+
+  const handleEditExpense = (expense: Expense) => {
+    setSelectedExpense(expense);
+    setExpenseDialogOpen(true);
+  };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="container mx-auto p-4 md:p-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Welcome to your Expense Assistant
+          </h1>
           <p className="text-muted-foreground">
-            Here&apos;s a quick overview of your finances.
+            Track and manage your spending with ease.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => setDeadlineDialogOpen(true)}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Deadline
-          </Button>
-          <Button onClick={() => setExpenseDialogOpen(true)}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Add Expense
-          </Button>
-        </div>
+        <Button onClick={handleAddExpense}>
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Add Expense
+        </Button>
       </div>
 
-      <StatsCards totalExpenses={totalExpenses} loading={loading} />
+      <div className="grid gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Expenses</CardTitle>
+             <DatePickerWithPresets 
+                onDateChange={(date) => {
+                    if(date?.from && date?.to) {
+                        setDateRange({from: date.from, to: date.to})
+                    } else {
+                        setDateRange({from: startOfMonth(new Date()), to: endOfMonth(new Date())})
+                    }
+                }}
+             />
+          </CardHeader>
+          <CardContent>
+            {loading ? <Skeleton className="h-8 w-36" /> : 
+                <div className="text-3xl font-bold">
+                ₹{totalExpenses.toFixed(2)}
+                </div>
+            }
+            <p className="text-xs text-muted-foreground">
+              {format(dateRange.from, 'PPP')} - {format(dateRange.to, 'PPP')}
+            </p>
+          </CardContent>
+        </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <RecentExpenses expenses={expenses} loading={loading} />
-        <UpcomingDeadlines deadlines={deadlines} loading={loading} />
+        <ExpenseList
+          expenses={filteredExpenses}
+          loading={loading}
+          onEdit={handleEditExpense}
+        />
       </div>
 
-      <AddExpenseDialog open={isExpenseDialogOpen} onOpenChange={setExpenseDialogOpen} />
-      <AddDeadlineDialog open={isDeadlineDialogOpen} onOpenChange={setDeadlineDialogOpen} />
+      <ExpenseDialog
+        open={isExpenseDialogOpen}
+        onOpenChange={setExpenseDialogOpen}
+        expense={selectedExpense}
+      />
     </div>
   );
 }
