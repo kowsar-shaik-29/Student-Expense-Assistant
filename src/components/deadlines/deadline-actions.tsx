@@ -45,7 +45,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
       await updateDoc(deadlineRef, { isPaid: true, status: 'paid' });
       toast({ title: 'Success', description: 'Deadline marked as paid.' });
       
-      const dueDate = deadline.dueDate instanceof Date ? deadline.dueDate : (deadline.dueDate as any).toDate();
+      const dueDate = deadline.dueDate instanceof Timestamp ? deadline.dueDate.toDate() : deadline.dueDate;
       const remainingDays = differenceInCalendarDays(dueDate, startOfDay(new Date()));
 
       // --- REWARD LOGIC ---
@@ -54,7 +54,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
           const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 0;
           const newPoints = currentPoints + 50;
           
-          await setDoc(pointsRef, { points: newPoints });
+          await setDoc(pointsRef, { points: newPoints }, { merge: true });
           toast({
               title: '🎉 Early Payment Reward!',
               description: '+50 reward points added to your account.',
@@ -64,10 +64,11 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
 
       if (andAddExpense && deadline.amount) {
         setExpenseDefaultValues({
+            title: `Payment for ${deadline.title}`,
             amount: deadline.amount,
             category: 'Fees',
-            note: `Payment for: ${deadline.title}`,
-            date: deadline.dueDate instanceof Timestamp ? deadline.dueDate.toDate() : new Date()
+            note: `Associated with deadline: ${deadline.title}`,
+            date: new Date()
         });
         setExpenseDialogOpen(true);
       }

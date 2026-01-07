@@ -3,9 +3,9 @@
 import { useEffect } from 'react';
 import { useAuthContext } from './use-auth-context';
 import { useToast } from './use-toast';
-import { collection, doc, onSnapshot, updateDoc, setDoc, getDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, updateDoc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
-import type { Deadline, RewardState } from '@/lib/types';
+import type { Deadline } from '@/lib/types';
 import { differenceInCalendarDays, startOfDay } from 'date-fns';
 
 export function useDeadlineProcessor() {
@@ -25,7 +25,7 @@ export function useDeadlineProcessor() {
       deadlines.forEach(async (deadline) => {
         if (deadline.isPaid || deadline.status === 'paid') return;
         
-        const dueDate = deadline.dueDate instanceof Date ? deadline.dueDate : (deadline.dueDate as any).toDate();
+        const dueDate = deadline.dueDate instanceof Timestamp ? deadline.dueDate.toDate() : deadline.dueDate;
         const remainingDays = differenceInCalendarDays(dueDate, today);
 
         // Reset daily penalty flag if a new day has started
@@ -34,18 +34,19 @@ export function useDeadlineProcessor() {
             await updateDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
                 pointsDeducted: false
             });
+             deadline.pointsDeducted = false; // Update local state
         }
         
         // --- PENALTY LOGIC ---
         if (remainingDays < 5 && remainingDays >= 0 && !deadline.pointsDeducted) {
            const pointsDoc = await getDoc(pointsRef);
-           const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 1000;
+           const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 100;
            const newPoints = Math.max(0, currentPoints - 10);
            
-           await setDoc(pointsRef, { points: newPoints });
+           await setDoc(pointsRef, { points: newPoints }, { merge: true });
            await updateDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
                pointsDeducted: true,
-               lastPenaltyDate: today,
+               lastPenaltyDate: Timestamp.fromDate(today),
            });
            
            toast({
@@ -60,7 +61,7 @@ export function useDeadlineProcessor() {
         if (alertDays.includes(remainingDays) && deadline.lastAlertSent !== remainingDays) {
             toast({
                 title: `⚠️ Deadline Alert: ${deadline.title}`,
-                description: `Due in ${remainingDays} day(s). Please clear the payment.`,
+                description: `Due in ${remainingDays === 0 ? 'today' : `${remainingDays} day(s)`}. Please clear the payment.`,
             });
             await updateDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
                 lastAlertSent: remainingDays,

@@ -1,15 +1,65 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useAuthContext } from '@/hooks/use-auth-context';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase/client';
+import type { RewardState } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProfilePage() {
-    // Mock data for prototype
+    const { user, loading: authLoading } = useAuthContext();
+    const [rewards, setRewards] = useState<RewardState | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (!user) {
+            if (!authLoading) setLoading(false);
+            return;
+        }
+
+        const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
+        const unsubscribe = onSnapshot(pointsRef, (doc) => {
+            if (doc.exists()) {
+                setRewards(doc.data() as RewardState);
+            }
+            setLoading(false);
+        }, () => setLoading(false));
+
+        return () => unsubscribe();
+    }, [user, authLoading]);
+
     const profile = {
-        name: 'Valued Student',
-        email: 'student@example.com',
-        rewardPoints: 1337,
-        badge: 'Gold',
-        memberSince: 'January 2024'
+        name: user?.displayName || 'Valued Student',
+        email: user?.email || 'student@example.com',
+        memberSince: 'January 2024' // Mock data
     };
+
+    if (loading) {
+        return (
+             <div className="space-y-6">
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tight">Your Profile</h1>
+                    <p className="text-muted-foreground">
+                        View your details, rewards, and manage settings.
+                    </p>
+                </div>
+                <Card>
+                    <CardHeader>
+                        <Skeleton className="h-8 w-48" />
+                        <Skeleton className="h-4 w-64 mt-2" />
+                    </CardHeader>
+                    <CardContent className="grid gap-4 md:grid-cols-2">
+                        <Skeleton className="h-24 w-full" />
+                        <Skeleton className="h-24 w-full" />
+                        <div className="md:col-span-2"><Skeleton className="h-20 w-full" /></div>
+                    </CardContent>
+                </Card>
+            </div>
+        )
+    }
 
     return (
         <div className="space-y-6">
@@ -27,11 +77,11 @@ export default function ProfilePage() {
                 <CardContent className="grid gap-4 md:grid-cols-2">
                     <div className="rounded-lg border p-4">
                         <h3 className="text-sm font-medium text-muted-foreground">Reward Points</h3>
-                        <p className="text-2xl font-bold">{profile.rewardPoints}</p>
+                        <p className="text-2xl font-bold">{rewards?.points ?? '0'}</p>
                     </div>
                      <div className="rounded-lg border p-4">
                         <h3 className="text-sm font-medium text-muted-foreground">Current Badge</h3>
-                        <p className="text-2xl font-bold">{profile.badge}</p>
+                        <p className="text-2xl font-bold">{rewards?.badge ?? 'Bronze'}</p>
                     </div>
                      <div className="rounded-lg border p-4 md:col-span-2">
                         <h3 className="text-sm font-medium text-muted-foreground">Member Since</h3>

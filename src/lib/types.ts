@@ -28,6 +28,7 @@ export interface Deadline {
   status: 'upcoming' | 'paid' | 'overdue';
   lastAlertSent?: number; // Stores remaining days when last alert was sent
   pointsDeducted?: boolean; // True if penalty has been applied for the current day
+  lastPenaltyDate?: Timestamp;
   createdAt?: Timestamp | FieldValue | Date;
 }
 
@@ -43,4 +44,5 @@ export interface Budget {
 export interface RewardState {
     id: 'userPoints';
     points: number;
+    badge?: 'Bronze' | 'Silver' | 'Gold';
 }

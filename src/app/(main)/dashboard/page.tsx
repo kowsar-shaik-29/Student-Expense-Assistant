@@ -30,6 +30,12 @@ import { Loader2, ArrowDownCircle, ArrowUpCircle, Bot } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { EXPENSE_CATEGORIES } from '@/lib/constants';
 
+function getBadge(points: number): 'Bronze' | 'Silver' | 'Gold' {
+    if (points >= 500) return 'Gold';
+    if (points >= 200) return 'Silver';
+    return 'Bronze';
+}
+
 export default function DashboardPage() {
   const { user } = useAuthContext();
   useDeadlineProcessor(); // This hook handles alerts and penalties
@@ -40,7 +46,7 @@ export default function DashboardPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [deadlines, setDeadlines] = useState<Deadline[]>([]);
   const [budget, setBudget] = useState<Budget | null>(null);
-  const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0 });
+  const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0, badge: 'Bronze' });
   const [loading, setLoading] = useState(true);
 
   // State for auto-detection feature
@@ -60,7 +66,10 @@ export default function DashboardPage() {
 
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+        setLoading(false);
+        return;
+    };
 
     setLoading(true);
     const now = new Date();
@@ -88,7 +97,7 @@ export default function DashboardPage() {
       );
       setExpenses(fetchedExpenses);
        setLoading(false);
-    });
+    }, () => setLoading(false));
 
     const unsubDeadlines = onSnapshot(deadlinesQuery, (snapshot) => {
       const fetchedDeadlines = snapshot.docs.map(
@@ -115,11 +124,26 @@ export default function DashboardPage() {
     
     const unsubRewards = onSnapshot(pointsRef, (doc) => {
         if (doc.exists()) {
-            setRewards(doc.data() as RewardState);
+            const data = doc.data() as Omit<RewardState, 'id' | 'badge'>;
+            const currentBadge = getBadge(data.points);
+            const badgeInDb = (doc.data() as RewardState).badge;
+
+            if (badgeInDb !== currentBadge) {
+                setDoc(pointsRef, { badge: currentBadge }, { merge: true });
+                if (badgeInDb) { // Don't show toast on first load
+                     toast({
+                        title: '🎉 Badge Upgraded!',
+                        description: `Congratulations! You've earned the ${currentBadge} badge.`,
+                        className: 'bg-yellow-100 dark:bg-yellow-900',
+                    });
+                }
+            }
+            setRewards({ id: 'userPoints', points: data.points, badge: currentBadge });
         } else {
             // Initialize points if they don't exist
-            setDoc(pointsRef, { points: 1000 });
-            setRewards({ id: 'userPoints', points: 1000 });
+            const initialRewards = { points: 100, badge: 'Bronze' };
+            setDoc(pointsRef, initialRewards);
+            setRewards({ id: 'userPoints', ...initialRewards });
         }
     });
 
@@ -129,7 +153,7 @@ export default function DashboardPage() {
       unsubBudget();
       unsubRewards();
     };
-  }, [user]);
+  }, [user, toast]);
 
   const monthlyExpenses = useMemo(() => {
     const now = new Date();
@@ -247,7 +271,7 @@ export default function DashboardPage() {
           totalExpenses={totalMonthlySpending}
           remainingBudget={remainingBudget}
           rewardPoints={rewards.points} 
-          badge="Gold"
+          badge={rewards.badge || 'Bronze'}
           loading={loading}
         />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
