@@ -99,25 +99,23 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
     }
     setIsLoading(true);
 
-    try {
-      const { dueDay, dueMonth, dueYear, ...restOfValues } = values;
-      const dueDate = new Date(dueYear, dueMonth, dueDay);
+    const { dueDay, dueMonth, dueYear, ...restOfValues } = values;
+    const dueDate = new Date(dueYear, dueMonth, dueDay);
 
-      await addDoc(collection(db, 'users', user.uid, 'deadlines'), {
-        ...restOfValues,
-        dueDate: Timestamp.fromDate(dueDate),
-        isPaid: false,
-        status: 'upcoming',
-        createdAt: serverTimestamp(),
-      });
-      toast({ title: 'Success', description: 'Deadline added successfully.' });
-      handleOpenChange(false);
-    } catch (error: any) {
+    addDoc(collection(db, 'users', user.uid, 'deadlines'), {
+      ...restOfValues,
+      dueDate: Timestamp.fromDate(dueDate),
+      isPaid: false,
+      status: 'upcoming',
+      createdAt: serverTimestamp(),
+    }).catch((error: any) => {
       console.error(error);
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to add deadline.' });
-    } finally {
-      setIsLoading(false);
-    }
+    });
+    
+    toast({ title: 'Success', description: 'Deadline added successfully.' });
+    setIsLoading(false);
+    handleOpenChange(false);
   }
 
   return (
