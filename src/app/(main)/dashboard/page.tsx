@@ -27,7 +27,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Loader2, ArrowDownCircle, ArrowUpCircle, Bot } from 'lucide-react';
-import { Badge } from '../ui/badge';
+import { Badge } from '@/components/ui/badge';
 import { EXPENSE_CATEGORIES } from '@/lib/constants';
 
 export default function DashboardPage() {
