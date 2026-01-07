@@ -21,11 +21,11 @@ import {
   LineChart, 
   User,
   LogOut,
-  LifeBuoy
+  LifeBuoy,
+  Wand2
 } from 'lucide-react';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useRouter } from 'next/navigation';
-import { Button } from '../ui/button';
 
 const menuItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -33,6 +33,7 @@ const menuItems = [
   { href: '/deadlines', label: 'Deadlines', icon: CalendarCheck },
   { href: '/history', label: 'History', icon: History },
   { href: '/reports', label: 'Reports', icon: LineChart },
+  { href: '/auto-detect', label: 'Auto-Detect', icon: Wand2 },
   { href: '/profile', label: 'Profile', icon: User },
 ];
 
