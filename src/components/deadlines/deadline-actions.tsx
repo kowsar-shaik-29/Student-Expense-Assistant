@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, writeBatch, getDoc, serverTimestamp, deleteDoc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Deadline } from '@/lib/types';
@@ -39,17 +39,11 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
     
     try {
-      const deadlineDoc = await getDoc(deadlineRef);
-      if (!deadlineDoc.exists() || deadlineDoc.data().isPaid) {
-        toast({ variant: "destructive", title: "Error", description: "Deadline already paid or does not exist." });
-        return;
-      }
-      
-      // Simplified "Mark as Paid" logic
+      // Simple, isolated update. Reward logic is handled by the processor.
       await updateDoc(deadlineRef, { 
         isPaid: true, 
         status: 'paid',
-        paidAt: serverTimestamp() // Optional: track when it was paid
+        paidAt: serverTimestamp()
       });
 
       toast({ title: 'Success', description: 'Deadline marked as paid.' });
