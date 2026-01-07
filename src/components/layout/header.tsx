@@ -8,7 +8,7 @@ import { ModeToggle } from './mode-toggle';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
-import { Menu, LifeBuoy } from 'lucide-react';
+import { Menu, LifeBuoy, Wand2 } from 'lucide-react';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useRouter } from 'next/navigation';
 
@@ -18,6 +18,7 @@ const menuItems = [
   { href: '/deadlines', label: 'Deadlines' },
   { href: '/history', label: 'History' },
   { href: '/reports', label: 'Reports' },
+  { href: '/auto-detect', label: 'Auto-Detect' },
   { href: '/profile', label: 'Profile' },
 ];
 
@@ -33,13 +34,16 @@ export default function AppHeader() {
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
-      <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-        <StudentFinancePalLogo className="h-6 w-6" />
-        <span className="">Finance Pal</span>
-      </Link>
-      <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6 flex-1">
+      <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2 text-lg font-semibold md:text-base"
+        >
+          <StudentFinancePalLogo className="h-6 w-6" />
+          <span className="sr-only">Finance Pal</span>
+        </Link>
         {menuItems.map((item) => (
-          <Link
+           <Link
             key={item.href}
             href={item.href}
             className={cn(
@@ -51,47 +55,48 @@ export default function AppHeader() {
           </Link>
         ))}
       </nav>
-      <div className="flex items-center gap-4">
-        <div className="hidden md:flex items-center gap-2">
-            <Button variant="ghost" size="sm">
-                <LifeBuoy className="h-4 w-4 mr-2" />
-                Support
-            </Button>
-        </div>
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            className="shrink-0 md:hidden"
+          >
+            <Menu className="h-5 w-5" />
+            <span className="sr-only">Toggle navigation menu</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left">
+          <nav className="grid gap-6 text-lg font-medium">
+            <Link
+              href="#"
+              className="flex items-center gap-2 text-lg font-semibold"
+            >
+              <StudentFinancePalLogo className="h-6 w-6" />
+              <span className="sr-only">Finance Pal</span>
+            </Link>
+            {menuItems.map((item) => (
+                <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                    'transition-colors hover:text-foreground',
+                    pathname.startsWith(item.href) ? 'text-foreground' : 'text-muted-foreground'
+                    )}
+                >
+                    {item.label}
+                </Link>
+            ))}
+          </nav>
+        </SheetContent>
+      </Sheet>
+      <div className="flex w-full items-center justify-end gap-4 md:ml-auto md:gap-2 lg:gap-4">
+        <Button variant="ghost" size="sm">
+            <LifeBuoy className="h-4 w-4 mr-2" />
+            Support
+        </Button>
         <ModeToggle />
         <UserNav />
-        <Sheet>
-            <SheetTrigger asChild>
-                <Button variant="outline" size="icon" className="shrink-0 md:hidden">
-                    <Menu className="h-5 w-5" />
-                    <span className="sr-only">Toggle navigation menu</span>
-                </Button>
-            </SheetTrigger>
-            <SheetContent side="left">
-                <nav className="grid gap-6 text-lg font-medium">
-                    <Link href="/dashboard" className="flex items-center gap-2 text-lg font-semibold">
-                        <StudentFinancePalLogo className="h-6 w-6" />
-                        <span>Finance Pal</span>
-                    </Link>
-                    {menuItems.map((item) => (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className={cn(
-                                'transition-colors hover:text-foreground',
-                                pathname.startsWith(item.href) ? 'text-foreground' : 'text-muted-foreground'
-                            )}
-                        >
-                            {item.label}
-                        </Link>
-                    ))}
-                     <Button variant="ghost">
-                        <LifeBuoy className="h-4 w-4 mr-2" />
-                        Support
-                    </Button>
-                </nav>
-            </SheetContent>
-        </Sheet>
       </div>
     </header>
   );
