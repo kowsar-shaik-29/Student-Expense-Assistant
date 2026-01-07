@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, updateDoc, deleteDoc, Timestamp, getDoc, setDoc } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, Timestamp, getDoc, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import type { Deadline } from '@/lib/types';
+import type { Deadline, RewardState } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +35,13 @@ function toDate(timestamp: any): Date {
   return new Date(NaN);
 }
 
+const getBadge = (points: number): 'Bronze' | 'Silver' | 'Gold' => {
+    if (points >= 500) return 'Gold';
+    if (points >= 200) return 'Silver';
+    return 'Bronze';
+};
+
+
 export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   const { user } = useAuthContext();
   const { toast } = useToast();
@@ -47,27 +54,42 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
 
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
     const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
+    const batch = writeBatch(db);
     
     try {
-      await updateDoc(deadlineRef, { isPaid: true, status: 'paid' });
-      toast({ title: 'Success', description: 'Deadline marked as paid.' });
+      batch.update(deadlineRef, { isPaid: true, status: 'paid' });
       
       const dueDate = toDate(deadline.dueDate);
       const remainingDays = differenceInCalendarDays(dueDate, startOfDay(new Date()));
 
       // --- REWARD LOGIC ---
-      if (remainingDays > 15) {
+      if (remainingDays > 15 && !deadline.rewardApplied) {
           const pointsDoc = await getDoc(pointsRef);
           const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 0;
+          const currentBadge = pointsDoc.exists() ? pointsDoc.data().badge : 'Bronze';
+
           const newPoints = currentPoints + 50;
+          const newBadge = getBadge(newPoints);
           
-          await setDoc(pointsRef, { points: newPoints }, { merge: true });
+          batch.set(pointsRef, { points: newPoints, badge: newBadge }, { merge: true });
+          batch.update(deadlineRef, { rewardApplied: true });
+          
           toast({
               title: '🎉 Early Payment Reward!',
               description: '+50 reward points added to your account.',
               className: 'bg-green-100 dark:bg-green-900',
           });
+          if (newBadge !== currentBadge) {
+              toast({
+                title: '🏆 Congratulations!',
+                description: `You've been upgraded to ${newBadge} Badge!`,
+                className: 'bg-yellow-100 dark:bg-yellow-900',
+              });
+          }
       }
+
+      await batch.commit();
+      toast({ title: 'Success', description: 'Deadline marked as paid.' });
 
       if (andAddExpense && deadline.amount) {
         setExpenseDefaultValues({

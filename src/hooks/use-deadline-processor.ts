@@ -3,10 +3,16 @@
 import { useEffect } from 'react';
 import { useAuthContext } from './use-auth-context';
 import { useToast } from './use-toast';
-import { collection, doc, onSnapshot, updateDoc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
+import { collection, doc, onSnapshot, updateDoc, setDoc, getDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
-import type { Deadline } from '@/lib/types';
+import type { Deadline, RewardState } from '@/lib/types';
 import { differenceInCalendarDays, startOfDay } from 'date-fns';
+
+const getBadge = (points: number): 'Bronze' | 'Silver' | 'Gold' => {
+    if (points >= 500) return 'Gold';
+    if (points >= 200) return 'Silver';
+    return 'Bronze';
+};
 
 export function useDeadlineProcessor() {
   const { user } = useAuthContext();
@@ -16,36 +22,35 @@ export function useDeadlineProcessor() {
     if (!user) return;
 
     const deadlinesQuery = collection(db, 'users', user.uid, 'deadlines');
-    const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
-
-    const unsubscribe = onSnapshot(deadlinesQuery, (snapshot) => {
+    
+    const unsubscribe = onSnapshot(deadlinesQuery, async (snapshot) => {
       const today = startOfDay(new Date());
       const deadlines = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline));
+      const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
+      const batch = writeBatch(db);
+
+      let pointsChanged = false;
+      const pointsDoc = await getDoc(pointsRef);
+      let currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 0;
       
-      deadlines.forEach(async (deadline) => {
-        if (deadline.isPaid || deadline.status === 'paid') return;
+      for (const deadline of deadlines) {
+        if (deadline.isPaid || deadline.status === 'paid') continue;
         
         const dueDate = deadline.dueDate instanceof Timestamp ? deadline.dueDate.toDate() : deadline.dueDate;
         const remainingDays = differenceInCalendarDays(dueDate, today);
 
-        // Reset daily penalty flag if a new day has started
-        const lastPenaltyDate = (deadline as any).lastPenaltyDate?.toDate();
-        if (deadline.pointsDeducted && (!lastPenaltyDate || differenceInCalendarDays(today, lastPenaltyDate) > 0)) {
-            await updateDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
-                pointsDeducted: false
-            });
-             deadline.pointsDeducted = false; // Update local state
-        }
-        
         // --- PENALTY LOGIC ---
-        if (remainingDays < 5 && remainingDays >= 0 && !deadline.pointsDeducted) {
-           const pointsDoc = await getDoc(pointsRef);
-           const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 100;
+        const lastPenaltyDate = (deadline as any).lastPenaltyDate?.toDate();
+        const hasBeenPenalizedToday = lastPenaltyDate && differenceInCalendarDays(today, lastPenaltyDate) === 0;
+
+        if (remainingDays < 5 && remainingDays >= 0 && !hasBeenPenalizedToday) {
            const newPoints = Math.max(0, currentPoints - 10);
+           if(newPoints !== currentPoints) {
+             currentPoints = newPoints;
+             pointsChanged = true;
+           }
            
-           await setDoc(pointsRef, { points: newPoints }, { merge: true });
-           await updateDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
-               pointsDeducted: true,
+           batch.update(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
                lastPenaltyDate: Timestamp.fromDate(today),
            });
            
@@ -63,11 +68,27 @@ export function useDeadlineProcessor() {
                 title: `⚠️ Deadline Alert: ${deadline.title}`,
                 description: `Due in ${remainingDays === 0 ? 'today' : `${remainingDays} day(s)`}. Please clear the payment.`,
             });
-            await updateDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
+            batch.update(doc(db, 'users', user.uid, 'deadlines', deadline.id), {
                 lastAlertSent: remainingDays,
             });
         }
-      });
+      }
+
+      if (pointsChanged) {
+        const currentBadge = pointsDoc.exists() ? pointsDoc.data().badge : 'Bronze';
+        const newBadge = getBadge(currentPoints);
+        batch.set(pointsRef, { points: currentPoints, badge: newBadge }, { merge: true });
+
+        if (newBadge !== currentBadge) {
+            toast({
+                title: '🏆 Congratulations!',
+                description: `You've been upgraded to ${newBadge} Badge!`,
+                className: 'bg-yellow-100 dark:bg-yellow-900',
+            });
+        }
+      }
+
+      await batch.commit();
     });
 
     return () => unsubscribe();

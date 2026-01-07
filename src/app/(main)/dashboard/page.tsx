@@ -52,9 +52,10 @@ export default function DashboardPage() {
   const activePenalties = useMemo(() => {
     const today = new Date();
     return deadlines.filter(d => {
+        if (d.isPaid) return false;
         const dueDate = d.dueDate instanceof Date ? d.dueDate : (d.dueDate as any).toDate();
         const remainingDays = (dueDate.getTime() - today.getTime()) / (1000 * 3600 * 24);
-        return !d.isPaid && remainingDays < 5 && remainingDays >=0;
+        return remainingDays < 5 && remainingDays >=0;
     }).length > 0;
   }, [deadlines]);
 
@@ -75,7 +76,6 @@ export default function DashboardPage() {
     );
     const deadlinesQuery = query(
       collection(db, 'users', user.uid, 'deadlines'),
-       where('isPaid', '==', false),
        orderBy('dueDate', 'asc')
     );
     const budgetQuery = query(
@@ -119,6 +119,8 @@ export default function DashboardPage() {
     const unsubRewards = onSnapshot(pointsRef, (doc) => {
       if (doc.exists()) {
         setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
+      } else {
+        setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
       }
     });
 
@@ -152,6 +154,10 @@ export default function DashboardPage() {
   const recentExpenses = useMemo(() => {
     return expenses.slice(0, 5);
   }, [expenses]);
+  
+  const upcomingDeadlines = useMemo(() => {
+      return deadlines.filter(d => !d.isPaid).slice(0,5);
+  },[deadlines]);
   
   // --- Auto-Detect Logic ---
   const handleParseSms = async (sms: string) => {
@@ -256,7 +262,7 @@ export default function DashboardPage() {
               <RecentExpenses expenses={recentExpenses} loading={loading} />
             </div>
             <div className="grid gap-6">
-              <UpcomingDeadlines deadlines={deadlines.slice(0,3)} loading={loading} />
+              <UpcomingDeadlines deadlines={upcomingDeadlines} loading={loading} />
               <DetectedTransactionCard onParse={handleParseSms} loading={parsingSms} />
             </div>
         </div>

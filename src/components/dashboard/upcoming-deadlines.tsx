@@ -64,7 +64,7 @@ export default function UpcomingDeadlines({ deadlines, loading }: UpcomingDeadli
     <Card>
       <CardHeader className="pb-4">
         <CardTitle>Upcoming Deadlines</CardTitle>
-        <CardDescription>Your next 5 unpaid deadlines.</CardDescription>
+        <CardDescription>Your next unpaid deadlines.</CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (

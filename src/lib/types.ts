@@ -29,6 +29,7 @@ export interface Deadline {
   lastAlertSent?: number; // Stores remaining days when last alert was sent
   pointsDeducted?: boolean; // True if penalty has been applied for the current day
   lastPenaltyDate?: Timestamp;
+  rewardApplied?: boolean;
   createdAt?: Timestamp | FieldValue | Date;
 }
 

@@ -69,7 +69,10 @@ export default function DeadlinesPage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!user) return;
+        if (!user) {
+            setLoading(false);
+            return;
+        }
 
         const deadlinesQuery = query(
             collection(db, 'users', user.uid, 'deadlines'),
