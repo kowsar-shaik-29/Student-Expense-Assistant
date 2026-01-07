@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, updateDoc, deleteDoc, Timestamp, getDoc, setDoc, writeBatch } from 'firebase/firestore';
+import { doc, writeBatch, getDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import type { Deadline, RewardState } from '@/lib/types';
+import type { Deadline } from '@/lib/types';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { MoreVertical, CheckCircle, Trash2 } from 'lucide-react';
 import AddExpenseDialog from '../expenses/add-expense-dialog';
 import { differenceInCalendarDays, startOfDay } from 'date-fns';
+import { Timestamp } from 'firebase/firestore';
 
 function toDate(timestamp: any): Date {
   if (timestamp instanceof Date) return timestamp;
@@ -109,13 +110,13 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
 
   const handleDelete = async () => {
     if (!user || !deadline.id) return;
-    deleteDoc(doc(db, 'users', user.uid, 'deadlines', deadline.id))
-      .then(() => {
+    const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
+    try {
+        await writeBatch(db).delete(deadlineRef).commit();
         toast({ title: 'Success', description: 'Deadline deleted.' });
-      })
-      .catch(() => {
+    } catch (error) {
         toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete deadline.' });
-      });
+    }
     setDeleteDialogOpen(false);
   };
 
