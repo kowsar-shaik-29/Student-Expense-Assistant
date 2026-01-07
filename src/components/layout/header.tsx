@@ -8,7 +8,7 @@ import { ModeToggle } from './mode-toggle';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '../ui/sheet';
-import { Menu, LifeBuoy, Wand2 } from 'lucide-react';
+import { Menu, LifeBuoy } from 'lucide-react';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useRouter } from 'next/navigation';
 
@@ -18,7 +18,6 @@ const menuItems = [
   { href: '/deadlines', label: 'Deadlines' },
   { href: '/history', label: 'History' },
   { href: '/reports', label: 'Reports' },
-  { href: '/auto-detect', label: 'Auto-Detect' },
   { href: '/profile', label: 'Profile' },
 ];
 
