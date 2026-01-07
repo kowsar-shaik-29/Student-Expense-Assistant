@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useAuthContext } from './use-auth-context';
 import { useToast } from './use-toast';
-import { collection, doc, onSnapshot, writeBatch, getDoc, Timestamp } from 'firebase/firestore';
+import { collection, doc, onSnapshot, writeBatch, getDoc, Timestamp, query, where } from 'firebase/firestore';
 import type { Deadline } from '@/lib/types';
 import { differenceInCalendarDays, startOfDay, format } from 'date-fns';
 
@@ -18,21 +18,28 @@ export function useDeadlineProcessor() {
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!user || !db) return;
+    if (!user || !user.uid || !db) return;
 
-    const deadlinesQuery = collection(db, 'users', user.uid, 'deadlines');
+    const deadlinesQuery = query(
+      collection(db, 'users', user.uid, 'deadlines'),
+      where('isPaid', '==', false) // Only process unpaid deadlines
+    );
     
     const unsubscribe = onSnapshot(deadlinesQuery, async (snapshot) => {
-      if (!user || !db) return;
+      if (!user || !user.uid || !db) return; // Re-check auth context inside async callback
+
       const today = startOfDay(new Date());
       const todayStr = format(today, 'yyyy-MM-dd');
       const deadlines = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline));
+      
+      if (deadlines.length === 0) return;
+
       const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
       const batch = writeBatch(db);
 
-      let pointsChanged = false;
       const pointsDoc = await getDoc(pointsRef);
       let currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 0;
+      let pointsChanged = false;
       
       for (const deadline of deadlines) {
         if (deadline.isPaid || deadline.status === 'paid') continue;
@@ -60,8 +67,8 @@ export function useDeadlineProcessor() {
         }
         
         // --- ALERT LOGIC ---
-        const alertDays = [15, 10, 5, 4, 3, 2, 1, 0];
-        if (alertDays.includes(remainingDays) && deadline.lastAlertSent !== remainingDays) {
+        const alertDays = [15, 10, 5, 3, 1, 0];
+         if (remainingDays >= 0 && alertDays.includes(remainingDays) && deadline.lastAlertSent !== remainingDays) {
             toast({
                 title: `⚠️ Deadline Alert: ${deadline.title}`,
                 description: `Due in ${remainingDays === 0 ? 'today' : `${remainingDays} day(s)`}. Please clear the payment.`,
@@ -93,5 +100,5 @@ export function useDeadlineProcessor() {
     });
 
     return () => unsubscribe();
-  }, [user, toast, db]);
+  }, [user, db, toast]);
 }

@@ -50,13 +50,19 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   const [expenseDefaultValues, setExpenseDefaultValues] = useState({});
 
   const handleMarkAsPaid = async (andAddExpense: boolean) => {
-    if (!user || !deadline.id || !db) return;
+    if (!user || !user.uid || !deadline.id || !db) return;
 
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
     const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
     const batch = writeBatch(db);
     
     try {
+      const deadlineDoc = await getDoc(deadlineRef);
+      if (!deadlineDoc.exists() || deadlineDoc.data().isPaid) {
+        toast({ variant: "destructive", title: "Error", description: "Deadline already paid or does not exist." });
+        return;
+      }
+      
       // 1. Update deadline status
       batch.update(deadlineRef, { isPaid: true, status: 'paid' });
       
@@ -112,7 +118,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   };
 
   const handleDelete = async () => {
-    if (!user || !deadline.id || !db) return;
+    if (!user || !user.uid || !deadline.id || !db) return;
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
     try {
         await deleteDoc(deadlineRef);

@@ -95,28 +95,34 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
     const { day, month, year, ...restOfValues } = values;
     const dueDate = new Date(Number(year), Number(month), Number(day));
     
-    // Optimistically close dialog and show toast
-    toast({ title: 'Success', description: 'Deadline added successfully.' });
-    handleOpenChange(false);
-    setIsLoading(false);
-
-
     // Validate if the constructed date is valid and not in the past
     if (isNaN(dueDate.getTime()) || dueDate < new Date()) {
         toast({ variant: 'destructive', title: 'Invalid Date', description: 'Please select a valid future date.' });
+        setIsLoading(false);
         return;
     }
+    
+    // Optimistically close dialog and show toast
+    handleOpenChange(false);
+    toast({ title: 'Success', description: 'Deadline added successfully.' });
 
-    addDoc(collection(db, 'users', user.uid, 'deadlines'), {
-      ...restOfValues,
-      dueDate: Timestamp.fromDate(dueDate),
-      isPaid: false,
-      status: 'upcoming',
-      createdAt: serverTimestamp(),
-    }).catch((error: any) => {
-      console.error(error);
-      toast({ variant: 'destructive', title: 'Error', description: 'Failed to add deadline.' });
-    });
+
+    try {
+      await addDoc(collection(db, 'users', user.uid, 'deadlines'), {
+        ...restOfValues,
+        dueDate: Timestamp.fromDate(dueDate),
+        isPaid: false,
+        status: 'upcoming',
+        rewardApplied: false,
+        lastPenaltyDate: null,
+        createdAt: serverTimestamp(),
+      });
+    } catch (error) {
+       console.error(error);
+       toast({ variant: 'destructive', title: 'Error', description: 'Failed to save deadline to the database.' });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (

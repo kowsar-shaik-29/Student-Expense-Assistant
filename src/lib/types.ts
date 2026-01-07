@@ -27,8 +27,8 @@ export interface Deadline {
   isPaid: boolean;
   status: 'upcoming' | 'paid' | 'overdue';
   lastAlertSent?: number; // Stores remaining days when last alert was sent
-  lastPenaltyDate?: string; // YYYY-MM-DD
-  rewardApplied?: boolean;
+  lastPenaltyDate: string | null; // YYYY-MM-DD
+  rewardApplied: boolean;
   createdAt?: Timestamp | FieldValue | Date;
 }
 
@@ -44,5 +44,5 @@ export interface Budget {
 export interface RewardState {
     id: 'userPoints';
     points: number;
-    badge?: 'Bronze' | 'Silver' | 'Gold';
+    badge: 'Bronze' | 'Silver' | 'Gold';
 }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthContext } from '@/hooks/use-auth-context';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import type { RewardState } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,20 +14,20 @@ export default function ProfilePage() {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!user || !db) {
+        if (!user || !user.uid || !db) {
             if (!authLoading) {
                 setLoading(false);
-                setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
             }
             return;
         }
-
+        setLoading(true);
         const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
         const unsubscribe = onSnapshot(pointsRef, (doc) => {
             if (doc.exists()) {
                 setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
             } else {
-                setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
+                // Initialize rewards if they don't exist
+                setDoc(pointsRef, { points: 0, badge: 'Bronze' });
             }
             setLoading(false);
         }, (error) => {

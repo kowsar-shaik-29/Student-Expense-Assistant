@@ -60,7 +60,7 @@ export default function DashboardPage() {
 
 
   useEffect(() => {
-    if (!user || !db) {
+    if (!user || !user.uid || !db) {
         setLoading(false);
         setExpenses([]);
         setDeadlines([]);
@@ -126,8 +126,7 @@ export default function DashboardPage() {
       if (doc.exists()) {
         setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
       } else {
-        setDoc(pointsRef, { points: 0, badge: 'Bronze' });
-        setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
+        setDoc(pointsRef, { points: 0, badge: 'Bronze' }); // Initialize if doesn't exist
       }
     });
 
@@ -186,7 +185,7 @@ export default function DashboardPage() {
   };
 
   const handleConfirmSave = async () => {
-    if (!user || !detectedTransaction || !db) return;
+    if (!user || !user.uid || !detectedTransaction || !db) return;
     setIsSaving(true);
     
     try {
