@@ -100,29 +100,31 @@ export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDi
     }
     setIsLoading(true);
 
-    try {
-        if (isEditing && expense?.id) {
-            const expenseRef = doc(db, 'users', user.uid, 'expenses', expense.id);
-            await updateDoc(expenseRef, {
-                ...values,
-                date: Timestamp.fromDate(values.date),
-            });
-            toast({ title: 'Success', description: 'Expense updated successfully.' });
-        } else {
-            await addDoc(collection(db, 'users', user.uid, 'expenses'), {
-                ...values,
-                date: Timestamp.fromDate(values.date),
-                createdAt: serverTimestamp(),
-            });
-            toast({ title: 'Success', description: 'Expense added successfully.' });
-        }
-        onOpenChange(false);
-    } catch (error) {
-        console.error("Failed to save expense", error);
-        toast({ variant: 'destructive', title: 'Error', description: 'Failed to save expense.' });
-    } finally {
-        setIsLoading(false);
+    const expenseData = {
+        ...values,
+        date: Timestamp.fromDate(values.date),
+    };
+
+    if (isEditing && expense?.id) {
+        const expenseRef = doc(db, 'users', user.uid, 'expenses', expense.id);
+        updateDoc(expenseRef, expenseData).catch((error) => {
+            console.error("Failed to update expense", error);
+            toast({ variant: 'destructive', title: 'Update Failed', description: 'Could not update expense. Please try again.' });
+        });
+        toast({ title: 'Success', description: 'Expense updated successfully.' });
+    } else {
+        addDoc(collection(db, 'users', user.uid, 'expenses'), {
+            ...expenseData,
+            createdAt: serverTimestamp(),
+        }).catch((error) => {
+            console.error("Failed to add expense", error);
+            toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save expense. Please try again.' });
+        });
+        toast({ title: 'Success', description: 'Expense added successfully.' });
     }
+    
+    setIsLoading(false);
+    onOpenChange(false);
   }
 
   return (
