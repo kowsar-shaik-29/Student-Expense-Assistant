@@ -15,6 +15,8 @@ import { Timestamp } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { DeadlineActions } from '@/components/deadlines/deadline-actions';
 
+export const dynamic = "force-dynamic";
+
 function toDate(timestamp: any): Date {
   if (timestamp instanceof Date) return timestamp;
   if (timestamp instanceof Timestamp) return timestamp.toDate();

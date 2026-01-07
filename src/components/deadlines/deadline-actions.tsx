@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, writeBatch, getDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
+import { doc, writeBatch, getDoc, serverTimestamp, deleteDoc, updateDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Deadline } from '@/lib/types';
@@ -25,22 +25,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { MoreVertical, CheckCircle, Trash2 } from 'lucide-react';
 import AddExpenseDialog from '../expenses/add-expense-dialog';
-import { differenceInCalendarDays, startOfDay } from 'date-fns';
-import { Timestamp } from 'firebase/firestore';
-
-function toDate(timestamp: any): Date {
-  if (timestamp instanceof Date) return timestamp;
-  if (timestamp instanceof Timestamp) return timestamp.toDate();
-  if (timestamp && typeof timestamp.toDate === 'function') return timestamp.toDate();
-  return new Date(NaN);
-}
-
-const getBadge = (points: number): 'Bronze' | 'Silver' | 'Gold' => {
-    if (points >= 500) return 'Gold';
-    if (points >= 200) return 'Silver';
-    return 'Bronze';
-};
-
 
 export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   const { user, db } = useAuthContext();
@@ -53,8 +37,6 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
     if (!user || !user.uid || !deadline.id || !db) return;
 
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
-    const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
-    const batch = writeBatch(db);
     
     try {
       const deadlineDoc = await getDoc(deadlineRef);
@@ -63,44 +45,16 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
         return;
       }
       
-      // 1. Update deadline status
-      batch.update(deadlineRef, { isPaid: true, status: 'paid' });
-      
-      // --- REWARD LOGIC ---
-      const dueDate = toDate(deadline.dueDate);
-      const remainingDays = differenceInCalendarDays(dueDate, startOfDay(new Date()));
+      // Simplified "Mark as Paid" logic
+      await updateDoc(deadlineRef, { 
+        isPaid: true, 
+        status: 'paid',
+        paidAt: serverTimestamp() // Optional: track when it was paid
+      });
 
-      if (remainingDays > 15 && !deadline.rewardApplied) {
-          const pointsDoc = await getDoc(pointsRef);
-          const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 0;
-          const currentBadge = pointsDoc.exists() ? pointsDoc.data().badge : 'Bronze';
-
-          const newPoints = currentPoints + 50;
-          const newBadge = getBadge(newPoints);
-          
-          batch.set(pointsRef, { points: newPoints, badge: newBadge }, { merge: true });
-          batch.update(deadlineRef, { rewardApplied: true });
-          
-          toast({
-              title: '🎉 Early Payment Reward!',
-              description: '+50 reward points added to your account.',
-              className: 'bg-green-100 dark:bg-green-900',
-          });
-
-          if (newBadge !== currentBadge) {
-              toast({
-                title: '🏆 Badge Upgraded!',
-                description: `Congratulations! You've been upgraded to ${newBadge} Badge!`,
-                className: 'bg-yellow-100 dark:bg-yellow-900',
-              });
-          }
-      }
-
-      // 2. Commit all changes
-      await batch.commit();
       toast({ title: 'Success', description: 'Deadline marked as paid.' });
 
-      // 3. Optionally open expense dialog
+      // Optionally open expense dialog
       if (andAddExpense && deadline.amount) {
         setExpenseDefaultValues({
             title: `Payment for ${deadline.title}`,
