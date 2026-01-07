@@ -11,7 +11,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlusCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AddDeadlineDialog from '@/components/deadlines/add-deadline-dialog';
-import { format, isWithinInterval, addDays, isPast } from 'date-fns';
+import { format, isPast, isToday, isWithinInterval, addDays } from 'date-fns';
 import { Timestamp } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { DeadlineActions } from '@/components/deadlines/deadline-actions';
@@ -19,23 +19,23 @@ import { DeadlineActions } from '@/components/deadlines/deadline-actions';
 function toDate(timestamp: any): Date {
   if (timestamp instanceof Date) return timestamp;
   if (timestamp instanceof Timestamp) return timestamp.toDate();
+  // A fallback for other potential timestamp-like objects
   if (timestamp && typeof timestamp.toDate === 'function') return timestamp.toDate();
-  return new Date();
+  // Return a clearly invalid date if the input is not convertible
+  return new Date(NaN);
 }
 
 function DeadlineItem({ deadline }: { deadline: Deadline }) {
     const dueDate = toDate(deadline.dueDate);
-    const now = new Date();
-    const isUpcoming = !deadline.isPaid && isWithinInterval(dueDate, { start: now, end: addDays(now, 7) });
-    const isOverdue = !deadline.isPaid && isPast(dueDate) && !isToday(dueDate);
     
-    function isToday(date: Date) {
-        const today = new Date();
-        return date.getDate() === today.getDate() &&
-               date.getMonth() === today.getMonth() &&
-               date.getFullYear() === today.getFullYear();
+    // Guard against invalid dates
+    if (isNaN(dueDate.getTime())) {
+        return null; // Or render some error state
     }
 
+    const now = new Date();
+    const isOverdue = !deadline.isPaid && isPast(dueDate) && !isToday(dueDate);
+    const isUpcoming = !deadline.isPaid && !isOverdue && isWithinInterval(dueDate, { start: now, end: addDays(now, 7) });
 
     return (
         <div className="flex items-start gap-4 group border-b pb-4 last:border-b-0">
@@ -50,7 +50,7 @@ function DeadlineItem({ deadline }: { deadline: Deadline }) {
                  {deadline.description && <p className="text-xs text-muted-foreground pt-1">{deadline.description}</p>}
             </div>
             <div className="text-right">
-                {deadline.amount && <p className="font-semibold">₹{deadline.amount.toFixed(2)}</p>}
+                {deadline.amount != null && <p className="font-semibold">₹{deadline.amount.toFixed(2)}</p>}
             </div>
             {!deadline.isPaid && <DeadlineActions deadline={deadline} />}
         </div>
