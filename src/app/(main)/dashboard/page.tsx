@@ -1,25 +1,39 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, onSnapshot, query, orderBy, where, Timestamp, doc } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, where, Timestamp, doc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import type { Expense, Deadline, Budget, RewardState } from '@/lib/types';
 import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useDeadlineProcessor } from '@/hooks/use-deadline-processor';
+import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { PlusCircle } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
 import StatsCards from '@/components/dashboard/stats-cards';
 import RecentExpenses from '@/components/dashboard/recent-expenses';
 import UpcomingDeadlines from '@/components/dashboard/upcoming-deadlines';
 import AddExpenseDialog from '@/components/expenses/add-expense-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
+import { DetectedTransactionCard } from '@/components/auto-detect/detected-transaction-card';
+import { detectExpenseFromSMS, type DetectExpenseFromSMSOutput } from '@/ai/flows/auto-detect-expense-from-sms';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Loader2, ArrowDownCircle, ArrowUpCircle, Bot } from 'lucide-react';
+import { Badge } from '../ui/badge';
+import { EXPENSE_CATEGORIES } from '@/lib/constants';
 
 export default function DashboardPage() {
   const { user } = useAuthContext();
   useDeadlineProcessor(); // This hook handles alerts and penalties
+  const { toast } = useToast();
 
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
   
@@ -28,6 +42,12 @@ export default function DashboardPage() {
   const [budget, setBudget] = useState<Budget | null>(null);
   const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0 });
   const [loading, setLoading] = useState(true);
+
+  // State for auto-detection feature
+  const [detectedTransaction, setDetectedTransaction] = useState<DetectExpenseFromSMSOutput | null>(null);
+  const [isConfirmOpen, setConfirmOpen] = useState(false);
+  const [isParsing, setIsParsing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const activePenalties = useMemo(() => {
     const today = new Date();
@@ -134,6 +154,67 @@ export default function DashboardPage() {
     return expenses.slice(0, 10);
   }, [expenses]);
 
+  const handleParseSms = async (sms: string) => {
+    setIsParsing(true);
+    try {
+      const result = await detectExpenseFromSMS({ smsMessage: sms });
+      setDetectedTransaction(result);
+      setConfirmOpen(true);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Parsing Failed',
+        description: 'Could not detect transaction details from the message.',
+      });
+    } finally {
+      setIsParsing(false);
+    }
+  };
+
+  const handleConfirmSave = async () => {
+    if (!user || !detectedTransaction) return;
+    setIsSaving(true);
+    
+    try {
+      if (detectedTransaction.transactionType === 'Debit') {
+        const category = EXPENSE_CATEGORIES.some(c => c.value === detectedTransaction.detectedCategory) 
+          ? detectedTransaction.detectedCategory 
+          : 'Other';
+
+        await addDoc(collection(db, 'users', user.uid, 'expenses'), {
+          title: detectedTransaction.source,
+          amount: detectedTransaction.amount,
+          category: category,
+          paymentMethod: 'Auto-detected',
+          note: `Auto-detected from SMS`,
+          date: serverTimestamp(),
+          createdAt: serverTimestamp(),
+        });
+        toast({ title: 'Success!', description: 'Expense added successfully.' });
+
+      } else if (detectedTransaction.transactionType === 'Credit') {
+         await addDoc(collection(db, 'users', user.uid, 'credits'), {
+          amount: detectedTransaction.amount,
+          source: detectedTransaction.source,
+          note: 'Auto-detected refund',
+          createdAt: serverTimestamp(),
+        });
+        toast({ title: 'Success!', description: 'Credit recorded. Your budget has been updated.' });
+      }
+
+      setConfirmOpen(false);
+      setDetectedTransaction(null);
+    } catch (error) {
+       console.error(error);
+      toast({ variant: 'destructive', title: 'Save failed', description: 'Could not save the transaction.' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const isDebit = detectedTransaction?.transactionType === 'Debit';
+
   return (
     <>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
@@ -169,9 +250,14 @@ export default function DashboardPage() {
           badge="Gold"
           loading={loading}
         />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <RecentExpenses expenses={recentExpenses} loading={loading} />
-            <UpcomingDeadlines deadlines={deadlines} loading={loading} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <RecentExpenses expenses={recentExpenses} loading={loading} />
+            </div>
+            <div className="grid gap-6">
+              <UpcomingDeadlines deadlines={deadlines.slice(0,5)} loading={loading} />
+              <DetectedTransactionCard onParse={handleParseSms} loading={isParsing} />
+            </div>
         </div>
       </div>
 
@@ -179,6 +265,48 @@ export default function DashboardPage() {
         open={isExpenseDialogOpen}
         onOpenChange={setExpenseDialogOpen}
       />
+
+      {detectedTransaction && (
+        <Dialog open={isConfirmOpen} onOpenChange={setConfirmOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {isDebit ? <ArrowDownCircle className="text-destructive"/> : <ArrowUpCircle className="text-green-500" />}
+                {isDebit ? 'Debit Detected!' : 'Credit Detected!'}
+              </DialogTitle>
+              <DialogDescription>
+                {isDebit
+                    ? 'Do you want to add this as an expense? This will be deducted from your budget.'
+                    : 'Do you want to add this amount back to your budget?'
+                }
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+                <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Amount</span>
+                    <span className="font-bold text-lg">₹{detectedTransaction.amount.toFixed(2)}</span>
+                </div>
+                 <div className="flex justify-between items-center">
+                    <span className="text-muted-foreground">Source</span>
+                    <span className="font-medium">{detectedTransaction.source}</span>
+                </div>
+                {isDebit && (
+                    <div className="flex justify-between items-center">
+                        <span className="text-muted-foreground">Detected Category</span>
+                        <Badge variant="outline">{detectedTransaction.detectedCategory}</Badge>
+                    </div>
+                )}
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setConfirmOpen(false)}>Cancel</Button>
+              <Button onClick={handleConfirmSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Confirm
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </>
   );
 }

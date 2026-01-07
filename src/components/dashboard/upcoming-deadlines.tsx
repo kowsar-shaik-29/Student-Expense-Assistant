@@ -45,12 +45,11 @@ function DeadlineItem({ deadline }: { deadline: Deadline }) {
                     {isUpcoming && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Upcoming</Badge>}
                     {isOverdue && <Badge variant="destructive">Overdue</Badge>}
                 </div>
-                <p className="text-sm text-muted-foreground">Due: {format(dueDate, 'PPP')}</p>
+                <p className="text-sm text-muted-foreground">Due: {format(dueDate, 'dd MMM, yyyy')}</p>
             </div>
             <div className="text-right">
-                {deadline.amount && <p className="font-semibold">₹{deadline.amount.toFixed(2)}</p>}
+                {deadline.amount && <p className="font-semibold text-sm">₹{deadline.amount.toFixed(2)}</p>}
             </div>
-            <DeadlineActions deadline={deadline} />
         </div>
     );
 }
@@ -63,9 +62,9 @@ interface UpcomingDeadlinesProps {
 export default function UpcomingDeadlines({ deadlines, loading }: UpcomingDeadlinesProps) {
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="pb-4">
         <CardTitle>Upcoming Deadlines</CardTitle>
-        <CardDescription>Unpaid deadlines, sorted by due date.</CardDescription>
+        <CardDescription>Your next 5 unpaid deadlines.</CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -86,11 +85,9 @@ export default function UpcomingDeadlines({ deadlines, loading }: UpcomingDeadli
             <p className="text-sm">You're all caught up!</p>
           </div>
         ) : (
-          <ScrollArea className="h-72">
-            <div className="space-y-6 pr-4">
-              {deadlines.map(deadline => <DeadlineItem key={deadline.id} deadline={deadline} />)}
-            </div>
-          </ScrollArea>
+          <div className="space-y-4">
+            {deadlines.map(deadline => <DeadlineItem key={deadline.id} deadline={deadline} />)}
+          </div>
         )}
       </CardContent>
     </Card>

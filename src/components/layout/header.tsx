@@ -18,7 +18,6 @@ const menuItems = [
   { href: '/deadlines', label: 'Deadlines' },
   { href: '/history', label: 'History' },
   { href: '/reports', label: 'Reports' },
-  { href: '/auto-detect', label: 'Auto-Detect' },
   { href: '/profile', label: 'Profile' },
 ];
 
