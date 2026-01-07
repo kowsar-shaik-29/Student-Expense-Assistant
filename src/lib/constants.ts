@@ -1,4 +1,4 @@
-import { GraduationCap, Bus, Utensils, BookOpen, Film, Building } from 'lucide-react';
+import { GraduationCap, Bus, Utensils, BookOpen, Film, Building, Wallet } from 'lucide-react';
 
 export const EXPENSE_CATEGORIES = [
   { value: 'Fees', label: 'School / College Fees', icon: GraduationCap },
