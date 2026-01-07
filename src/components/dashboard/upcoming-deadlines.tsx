@@ -7,10 +7,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { DeadlineActions } from '@/components/deadlines/deadline-actions';
 import { Skeleton } from '../ui/skeleton';
+import { Timestamp } from 'firebase/firestore';
+
 
 function toDate(timestamp: any): Date {
   if (timestamp instanceof Date) {
     return timestamp;
+  }
+  if (timestamp instanceof Timestamp) {
+    return timestamp.toDate();
   }
   if (timestamp && typeof timestamp.toDate === 'function') {
     return timestamp.toDate();
@@ -21,14 +26,17 @@ function toDate(timestamp: any): Date {
 
 function DeadlineItem({ deadline }: { deadline: Deadline }) {
     const dueDate = toDate(deadline.dueDate);
-    const isUpcoming = isWithinInterval(dueDate, { start: new Date(), end: addDays(new Date(), 7) });
+    const now = new Date();
+    const isUpcoming = isWithinInterval(dueDate, { start: now, end: addDays(now, 7) });
+    const isOverdue = dueDate < now;
 
     return (
         <div className="flex items-start gap-4 group">
             <div className="flex-1">
                 <div className="flex items-center gap-2">
                     <p className="font-medium">{deadline.title}</p>
-                    {isUpcoming && <Badge variant="destructive">Upcoming</Badge>}
+                    {isUpcoming && <Badge variant="secondary">Upcoming</Badge>}
+                    {isOverdue && <Badge variant="destructive">Overdue</Badge>}
                 </div>
                 <p className="text-sm text-muted-foreground">Due: {format(dueDate, 'PPP')}</p>
             </div>
@@ -66,7 +74,10 @@ export default function UpcomingDeadlines({ deadlines, loading }: UpcomingDeadli
             ))}
           </div>
         ) : deadlines.length === 0 ? (
-          <p className="text-center text-muted-foreground py-8">No upcoming deadlines. You're all caught up!</p>
+          <div className="flex flex-col items-center justify-center text-center text-muted-foreground py-8">
+            <p className="mb-2">No upcoming deadlines.</p>
+            <p className="text-sm">You're all caught up!</p>
+          </div>
         ) : (
           <ScrollArea className="h-72">
             <div className="space-y-6 pr-4">

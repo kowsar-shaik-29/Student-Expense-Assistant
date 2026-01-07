@@ -44,6 +44,7 @@ import { CalendarIcon, Loader2 } from 'lucide-react';
 import type { Expense } from '@/lib/types';
 
 const formSchema = z.object({
+  title: z.string().min(1, { message: 'Title is required.' }),
   amount: z.coerce.number().positive({ message: 'Amount must be a positive number.' }),
   category: z.string().min(1, { message: 'Category is required.' }),
   date: z.date({ required_error: 'Please select a date.' }),
@@ -77,7 +78,8 @@ export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDi
          });
       } else {
         form.reset({
-          amount: 0,
+          title: '',
+          amount: undefined,
           category: '',
           note: '',
           date: new Date(),
@@ -105,31 +107,30 @@ export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDi
         date: Timestamp.fromDate(values.date),
     };
 
-    if (isEditing && expense?.id) {
-        const expenseRef = doc(db, 'users', user.uid, 'expenses', expense.id);
-        updateDoc(expenseRef, expenseData).catch((error) => {
-            console.error("Failed to update expense", error);
-            toast({ variant: 'destructive', title: 'Update Failed', description: 'Could not update expense. Please try again.' });
-        });
-        toast({ title: 'Success', description: 'Expense updated successfully.' });
-    } else {
-        addDoc(collection(db, 'users', user.uid, 'expenses'), {
-            ...expenseData,
-            createdAt: serverTimestamp(),
-        }).catch((error) => {
-            console.error("Failed to add expense", error);
-            toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save expense. Please try again.' });
-        });
-        toast({ title: 'Success', description: 'Expense added successfully.' });
+    try {
+        if (isEditing && expense?.id) {
+            const expenseRef = doc(db, 'users', user.uid, 'expenses', expense.id);
+            await updateDoc(expenseRef, expenseData);
+            toast({ title: 'Success', description: 'Expense updated successfully.' });
+        } else {
+            await addDoc(collection(db, 'users', user.uid, 'expenses'), {
+                ...expenseData,
+                createdAt: serverTimestamp(),
+            });
+            toast({ title: 'Success', description: 'Expense added successfully.' });
+        }
+    } catch (error) {
+        console.error("Failed to save expense", error);
+        toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save expense. Please try again.' });
+    } finally {
+        setIsLoading(false);
+        onOpenChange(false);
     }
-    
-    setIsLoading(false);
-    onOpenChange(false);
   }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>{isEditing ? 'Edit Expense' : 'Add Expense'}</DialogTitle>
           <DialogDescription>
@@ -139,6 +140,19 @@ export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDi
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-2">
             <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Title</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g. Lunch with friends" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+             <FormField
               control={form.control}
               name="amount"
               render={({ field }) => (
@@ -154,66 +168,68 @@ export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDi
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="category"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Category</FormLabel>
-                   <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {EXPENSE_CATEGORIES.map(cat => (
-                        <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-             <FormField
-              control={form.control}
-              name="date"
-              render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel>Date</FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant={'outline'}
-                          className={cn(
-                            'w-full pl-3 text-left font-normal',
-                            !field.value && 'text-muted-foreground'
-                          )}
-                        >
-                          {field.value ? (
-                            format(field.value, 'PPP')
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={field.value}
-                        onSelect={field.onChange}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-2 gap-4">
+                <FormField
+                control={form.control}
+                name="category"
+                render={({ field }) => (
+                    <FormItem>
+                    <FormLabel>Category</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                        {EXPENSE_CATEGORIES.map(cat => (
+                            <SelectItem key={cat.value} value={cat.value}>{cat.label}</SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+                <FormField
+                control={form.control}
+                name="date"
+                render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                    <FormLabel>Date</FormLabel>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <FormControl>
+                            <Button
+                            variant={'outline'}
+                            className={cn(
+                                'w-full pl-3 text-left font-normal',
+                                !field.value && 'text-muted-foreground'
+                            )}
+                            >
+                            {field.value ? (
+                                format(field.value, 'PPP')
+                            ) : (
+                                <span>Pick a date</span>
+                            )}
+                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                            </Button>
+                        </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            initialFocus
+                        />
+                        </PopoverContent>
+                    </Popover>
+                    <FormMessage />
+                    </FormItem>
+                )}
+                />
+            </div>
              <FormField
               control={form.control}
               name="note"
@@ -221,7 +237,7 @@ export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDi
                 <FormItem>
                   <FormLabel>Note (Optional)</FormLabel>
                   <FormControl>
-                    <Textarea placeholder="e.g. Lunch with friends" {...field} />
+                    <Textarea placeholder="Add a short description..." {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

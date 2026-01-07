@@ -2,6 +2,7 @@
 
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { UserNav } from '@/components/layout/user-nav';
+import { ModeToggle } from './mode-toggle';
 
 export default function Header() {
   return (
@@ -10,6 +11,7 @@ export default function Header() {
          <SidebarTrigger />
        </div>
       <div className="flex-1" />
+      <ModeToggle />
       <UserNav />
     </header>
   );
