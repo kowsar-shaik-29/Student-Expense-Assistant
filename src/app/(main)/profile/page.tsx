@@ -16,7 +16,10 @@ export default function ProfilePage() {
 
     useEffect(() => {
         if (!user) {
-            if (!authLoading) setLoading(false);
+            if (!authLoading) {
+                setLoading(false);
+                setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
+            }
             return;
         }
 
@@ -24,9 +27,14 @@ export default function ProfilePage() {
         const unsubscribe = onSnapshot(pointsRef, (doc) => {
             if (doc.exists()) {
                 setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
+            } else {
+                setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
             }
             setLoading(false);
-        }, () => setLoading(false));
+        }, (error) => {
+            console.error("Error fetching rewards:", error);
+            setLoading(false);
+        });
 
         return () => unsubscribe();
     }, [user, authLoading]);
@@ -37,7 +45,7 @@ export default function ProfilePage() {
         memberSince: 'January 2024' // Mock data
     };
 
-    if (loading) {
+    if (loading || authLoading) {
         return (
              <div className="space-y-6">
                 <div>

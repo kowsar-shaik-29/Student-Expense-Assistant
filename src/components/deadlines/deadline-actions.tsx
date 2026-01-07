@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { doc, writeBatch, getDoc } from 'firebase/firestore';
+import { doc, writeBatch, getDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
@@ -58,12 +58,13 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
     const batch = writeBatch(db);
     
     try {
+      // 1. Update deadline status
       batch.update(deadlineRef, { isPaid: true, status: 'paid' });
       
+      // --- REWARD LOGIC ---
       const dueDate = toDate(deadline.dueDate);
       const remainingDays = differenceInCalendarDays(dueDate, startOfDay(new Date()));
 
-      // --- REWARD LOGIC ---
       if (remainingDays > 15 && !deadline.rewardApplied) {
           const pointsDoc = await getDoc(pointsRef);
           const currentPoints = pointsDoc.exists() ? pointsDoc.data().points : 0;
@@ -80,18 +81,21 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
               description: '+50 reward points added to your account.',
               className: 'bg-green-100 dark:bg-green-900',
           });
+
           if (newBadge !== currentBadge) {
               toast({
-                title: '🏆 Congratulations!',
-                description: `You've been upgraded to ${newBadge} Badge!`,
+                title: '🏆 Badge Upgraded!',
+                description: `Congratulations! You've been upgraded to ${newBadge} Badge!`,
                 className: 'bg-yellow-100 dark:bg-yellow-900',
               });
           }
       }
 
+      // 2. Commit all changes
       await batch.commit();
       toast({ title: 'Success', description: 'Deadline marked as paid.' });
 
+      // 3. Optionally open expense dialog
       if (andAddExpense && deadline.amount) {
         setExpenseDefaultValues({
             title: `Payment for ${deadline.title}`,
@@ -103,7 +107,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
         setExpenseDialogOpen(true);
       }
     } catch (error) {
-      console.error(error);
+      console.error("Failed to mark as paid:", error);
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to update deadline.' });
     }
   };
@@ -112,7 +116,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
     if (!user || !deadline.id) return;
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
     try {
-        await writeBatch(db).delete(deadlineRef).commit();
+        await deleteDoc(deadlineRef);
         toast({ title: 'Success', description: 'Deadline deleted.' });
     } catch (error) {
         toast({ variant: 'destructive', title: 'Error', description: 'Failed to delete deadline.' });
@@ -124,16 +128,16 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 group-hover:opacity-100">
+          <Button variant="ghost" size="icon" className="h-8 w-8 opacity-50 group-hover:opacity-100 disabled:opacity-30" disabled={deadline.isPaid}>
             <MoreVertical className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => handleMarkAsPaid(false)}>
+          <DropdownMenuItem onClick={() => handleMarkAsPaid(false)} disabled={deadline.isPaid}>
             <CheckCircle className="mr-2 h-4 w-4" />
             <span>Mark as Paid</span>
           </DropdownMenuItem>
-           <DropdownMenuItem onClick={() => handleMarkAsPaid(true)} disabled={!deadline.amount}>
+           <DropdownMenuItem onClick={() => handleMarkAsPaid(true)} disabled={!deadline.amount || deadline.isPaid}>
             <CheckCircle className="mr-2 h-4 w-4" />
             <span>Pay & Add Expense</span>
           </DropdownMenuItem>

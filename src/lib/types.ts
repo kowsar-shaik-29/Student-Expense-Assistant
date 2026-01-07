@@ -27,8 +27,7 @@ export interface Deadline {
   isPaid: boolean;
   status: 'upcoming' | 'paid' | 'overdue';
   lastAlertSent?: number; // Stores remaining days when last alert was sent
-  pointsDeducted?: boolean; // True if penalty has been applied for the current day
-  lastPenaltyDate?: Timestamp;
+  lastPenaltyDate?: string; // YYYY-MM-DD
   rewardApplied?: boolean;
   createdAt?: Timestamp | FieldValue | Date;
 }

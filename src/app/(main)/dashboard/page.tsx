@@ -63,6 +63,10 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) {
         setLoading(false);
+        setExpenses([]);
+        setDeadlines([]);
+        setBudget(null);
+        setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
         return;
     };
 
@@ -83,6 +87,7 @@ export default function DashboardPage() {
        where('month', '==', Timestamp.fromDate(monthStart))
     );
     
+    // Real-time listener for rewards
     const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
 
     const unsubExpenses = onSnapshot(expensesQuery, (snapshot) => {
@@ -91,7 +96,10 @@ export default function DashboardPage() {
       );
       setExpenses(fetchedExpenses);
        setLoading(false);
-    }, () => setLoading(false));
+    }, (error) => {
+      console.error("Error fetching expenses: ", error);
+      setLoading(false)
+    });
 
     const unsubDeadlines = onSnapshot(deadlinesQuery, (snapshot) => {
       const fetchedDeadlines = snapshot.docs.map(
@@ -120,6 +128,8 @@ export default function DashboardPage() {
       if (doc.exists()) {
         setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
       } else {
+        // If no document exists, create one with default values
+        setDoc(pointsRef, { points: 0, badge: 'Bronze' });
         setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
       }
     });
@@ -137,7 +147,7 @@ export default function DashboardPage() {
     const monthStart = startOfMonth(now);
     const monthEnd = endOfMonth(now);
     return expenses.filter((expense) => {
-      const expenseDate = expense.date instanceof Timestamp ? expense.date.toDate() : expense.date;
+      const expenseDate = expense.date instanceof Timestamp ? expense.date.toDate() : expense.date as Date;
       return expenseDate >= monthStart && expenseDate <= monthEnd;
     });
   }, [expenses]);
