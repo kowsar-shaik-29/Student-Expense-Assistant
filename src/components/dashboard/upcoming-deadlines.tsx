@@ -1,7 +1,7 @@
 'use client';
 
 import type { Deadline } from '@/lib/types';
-import { format, isWithinInterval, addDays } from 'date-fns';
+import { format, isWithinInterval, addDays, isPast } from 'date-fns';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
@@ -24,18 +24,25 @@ function toDate(timestamp: any): Date {
 }
 
 
+function isToday(date: Date) {
+    const today = new Date();
+    return date.getDate() === today.getDate() &&
+            date.getMonth() === today.getMonth() &&
+            date.getFullYear() === today.getFullYear();
+}
+
 function DeadlineItem({ deadline }: { deadline: Deadline }) {
     const dueDate = toDate(deadline.dueDate);
     const now = new Date();
     const isUpcoming = isWithinInterval(dueDate, { start: now, end: addDays(now, 7) });
-    const isOverdue = dueDate < now;
+    const isOverdue = isPast(dueDate) && !isToday(dueDate);
 
     return (
         <div className="flex items-start gap-4 group">
             <div className="flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-medium">{deadline.title}</p>
-                    {isUpcoming && <Badge variant="secondary">Upcoming</Badge>}
+                    {isUpcoming && <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">Upcoming</Badge>}
                     {isOverdue && <Badge variant="destructive">Overdue</Badge>}
                 </div>
                 <p className="text-sm text-muted-foreground">Due: {format(dueDate, 'PPP')}</p>

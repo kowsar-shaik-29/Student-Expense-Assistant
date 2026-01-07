@@ -65,7 +65,6 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
       title: '',
       amount: 0,
       description: '',
-      dueDate: new Date(),
     }
   });
   
@@ -75,7 +74,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
         title: '',
         amount: 0,
         description: '',
-        dueDate: new Date()
+        dueDate: undefined
       });
     }
     onOpenChange(isOpen);
@@ -114,14 +113,14 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
             <FormField
               control={form.control}
               name="title"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Title</FormLabel>
-                   <Select onValueChange={field.onChange} defaultValue={field.value}>
+                   <Select onValueChange={field.onChange} value={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Select a title" />
@@ -203,6 +202,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
               )}
             />
             <DialogFooter>
+               <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
               <Button type="submit" disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Deadline
