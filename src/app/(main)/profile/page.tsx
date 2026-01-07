@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProfilePage() {
     const { user, loading: authLoading } = useAuthContext();
-    const [rewards, setRewards] = useState<RewardState | null>(null);
+    const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0, badge: 'Bronze' });
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -23,7 +23,7 @@ export default function ProfilePage() {
         const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
         const unsubscribe = onSnapshot(pointsRef, (doc) => {
             if (doc.exists()) {
-                setRewards(doc.data() as RewardState);
+                setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
             }
             setLoading(false);
         }, () => setLoading(false));

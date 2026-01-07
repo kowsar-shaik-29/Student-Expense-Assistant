@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, onSnapshot, query, orderBy, where, Timestamp } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, where, Timestamp, doc } from 'firebase/firestore';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import type { Expense, Deadline, Budget, RewardState } from '@/lib/types';
 import { db } from '@/lib/firebase/client';
@@ -63,7 +63,7 @@ export default function DashboardPage() {
        where('month', '==', Timestamp.fromDate(monthStart))
     );
     
-    const pointsRef = query(collection(db, 'users', user.uid, 'rewards'));
+    const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
 
     const unsubExpenses = onSnapshot(expensesQuery, (snapshot) => {
       const fetchedExpenses = snapshot.docs.map(
@@ -96,10 +96,9 @@ export default function DashboardPage() {
         }
     });
     
-    const unsubRewards = onSnapshot(pointsRef, (snapshot) => {
-      if (!snapshot.empty) {
-        const doc = snapshot.docs[0];
-        setRewards({ id: doc.id, ...doc.data() } as RewardState);
+    const unsubRewards = onSnapshot(pointsRef, (doc) => {
+      if (doc.exists()) {
+        setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
       }
     });
 

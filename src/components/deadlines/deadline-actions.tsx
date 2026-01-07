@@ -28,6 +28,13 @@ import { MoreVertical, CheckCircle, Trash2 } from 'lucide-react';
 import AddExpenseDialog from '../expenses/add-expense-dialog';
 import { differenceInCalendarDays, startOfDay } from 'date-fns';
 
+function toDate(timestamp: any): Date {
+  if (timestamp instanceof Date) return timestamp;
+  if (timestamp instanceof Timestamp) return timestamp.toDate();
+  if (timestamp && typeof timestamp.toDate === 'function') return timestamp.toDate();
+  return new Date(NaN);
+}
+
 export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   const { user } = useAuthContext();
   const { toast } = useToast();
@@ -45,7 +52,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
       await updateDoc(deadlineRef, { isPaid: true, status: 'paid' });
       toast({ title: 'Success', description: 'Deadline marked as paid.' });
       
-      const dueDate = deadline.dueDate instanceof Timestamp ? deadline.dueDate.toDate() : deadline.dueDate;
+      const dueDate = toDate(deadline.dueDate);
       const remainingDays = differenceInCalendarDays(dueDate, startOfDay(new Date()));
 
       // --- REWARD LOGIC ---
