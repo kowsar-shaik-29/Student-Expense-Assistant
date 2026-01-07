@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { collection, addDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { DEADLINE_TITLES } from '@/lib/constants';
@@ -63,7 +62,7 @@ interface AddDeadlineDialogProps {
 }
 
 export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDialogProps) {
-  const { user } = useAuthContext();
+  const { user, db } = useAuthContext();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -87,7 +86,7 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
   };
 
   async function onSubmit(values: FormValues) {
-    if (!user) {
+    if (!user || !db) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
       return;
     }
@@ -95,11 +94,16 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
 
     const { day, month, year, ...restOfValues } = values;
     const dueDate = new Date(Number(year), Number(month), Number(day));
+    
+    // Optimistically close dialog and show toast
+    toast({ title: 'Success', description: 'Deadline added successfully.' });
+    handleOpenChange(false);
+    setIsLoading(false);
+
 
     // Validate if the constructed date is valid and not in the past
     if (isNaN(dueDate.getTime()) || dueDate < new Date()) {
         toast({ variant: 'destructive', title: 'Invalid Date', description: 'Please select a valid future date.' });
-        setIsLoading(false);
         return;
     }
 
@@ -113,10 +117,6 @@ export default function AddDeadlineDialog({ open, onOpenChange }: AddDeadlineDia
       console.error(error);
       toast({ variant: 'destructive', title: 'Error', description: 'Failed to add deadline.' });
     });
-    
-    toast({ title: 'Success', description: 'Deadline added successfully.' });
-    setIsLoading(false);
-    handleOpenChange(false);
   }
 
   return (

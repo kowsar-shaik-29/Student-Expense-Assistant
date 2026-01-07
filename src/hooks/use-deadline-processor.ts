@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 import { useAuthContext } from './use-auth-context';
 import { useToast } from './use-toast';
 import { collection, doc, onSnapshot, writeBatch, getDoc, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
 import type { Deadline } from '@/lib/types';
 import { differenceInCalendarDays, startOfDay, format } from 'date-fns';
 
@@ -15,16 +14,16 @@ const getBadge = (points: number): 'Bronze' | 'Silver' | 'Gold' => {
 };
 
 export function useDeadlineProcessor() {
-  const { user } = useAuthContext();
+  const { user, db } = useAuthContext();
   const { toast } = useToast();
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !db) return;
 
     const deadlinesQuery = collection(db, 'users', user.uid, 'deadlines');
     
     const unsubscribe = onSnapshot(deadlinesQuery, async (snapshot) => {
-      if (!user) return;
+      if (!user || !db) return;
       const today = startOfDay(new Date());
       const todayStr = format(today, 'yyyy-MM-dd');
       const deadlines = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Deadline));
@@ -94,5 +93,5 @@ export function useDeadlineProcessor() {
     });
 
     return () => unsubscribe();
-  }, [user, toast]);
+  }, [user, toast, db]);
 }

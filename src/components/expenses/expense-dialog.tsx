@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { collection, addDoc, updateDoc, doc, serverTimestamp, Timestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { EXPENSE_CATEGORIES } from '@/lib/constants';
@@ -60,7 +59,7 @@ interface ExpenseDialogProps {
 }
 
 export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDialogProps) {
-  const { user } = useAuthContext();
+  const { user, db } = useAuthContext();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const isEditing = !!expense;
@@ -96,7 +95,7 @@ export default function ExpenseDialog({ open, onOpenChange, expense }: ExpenseDi
   };
   
   async function onSubmit(values: FormSchemaType) {
-    if (!user) {
+    if (!user || !db) {
       toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
       return;
     }

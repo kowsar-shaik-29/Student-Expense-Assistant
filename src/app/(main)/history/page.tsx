@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { collection, onSnapshot, query, orderBy, deleteDoc, doc } from 'firebase/firestore';
 import type { Expense } from '@/lib/types';
-import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
@@ -35,7 +34,7 @@ function toDate(timestamp: any): Date {
 }
 
 export default function HistoryPage() {
-    const { user } = useAuthContext();
+    const { user, db } = useAuthContext();
     const { toast } = useToast();
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [loading, setLoading] = useState(true);
@@ -48,7 +47,7 @@ export default function HistoryPage() {
 
 
     useEffect(() => {
-        if (!user) return;
+        if (!user || !db) return;
 
         const expensesQuery = query(collection(db, 'users', user.uid, 'expenses'), orderBy('date', 'desc'));
         const unsubscribe = onSnapshot(expensesQuery, (snapshot) => {
@@ -60,7 +59,7 @@ export default function HistoryPage() {
         });
 
         return () => unsubscribe();
-    }, [user]);
+    }, [user, db]);
     
     const filteredExpenses = useMemo(() => {
         if (!dateRange || !dateRange.from) return expenses;
@@ -82,7 +81,7 @@ export default function HistoryPage() {
     };
 
     const handleDelete = async () => {
-        if (!user || !expenseToDelete) return;
+        if (!user || !expenseToDelete || !db) return;
         try {
             await deleteDoc(doc(db, 'users', user.uid, 'expenses', expenseToDelete.id));
             toast({ title: 'Success', description: 'Expense deleted.' });

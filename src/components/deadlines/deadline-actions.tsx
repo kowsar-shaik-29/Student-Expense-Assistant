@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { doc, writeBatch, getDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import type { Deadline } from '@/lib/types';
@@ -44,14 +43,14 @@ const getBadge = (points: number): 'Bronze' | 'Silver' | 'Gold' => {
 
 
 export function DeadlineActions({ deadline }: { deadline: Deadline }) {
-  const { user } = useAuthContext();
+  const { user, db } = useAuthContext();
   const { toast } = useToast();
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isExpenseDialogOpen, setExpenseDialogOpen] = useState(false);
   const [expenseDefaultValues, setExpenseDefaultValues] = useState({});
 
   const handleMarkAsPaid = async (andAddExpense: boolean) => {
-    if (!user || !deadline.id) return;
+    if (!user || !deadline.id || !db) return;
 
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
     const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
@@ -113,7 +112,7 @@ export function DeadlineActions({ deadline }: { deadline: Deadline }) {
   };
 
   const handleDelete = async () => {
-    if (!user || !deadline.id) return;
+    if (!user || !deadline.id || !db) return;
     const deadlineRef = doc(db, 'users', user.uid, 'deadlines', deadline.id);
     try {
         await deleteDoc(deadlineRef);

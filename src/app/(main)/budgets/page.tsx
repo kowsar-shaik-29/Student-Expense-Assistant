@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useToast } from '@/hooks/use-toast';
 import { collection, query, where, Timestamp, onSnapshot, setDoc, doc } from 'firebase/firestore';
@@ -31,7 +30,7 @@ const budgetFormSchema = z.object({
 type BudgetFormValues = z.infer<typeof budgetFormSchema>;
 
 export default function BudgetsPage() {
-    const { user } = useAuthContext();
+    const { user, db } = useAuthContext();
     const { toast } = useToast();
     const [budget, setBudget] = useState<Budget | null>(null);
     const [isSaving, setIsSaving] = useState(false);
@@ -56,7 +55,7 @@ export default function BudgetsPage() {
     });
 
     useEffect(() => {
-        if (!user) return;
+        if (!user || !db) return;
         const budgetQuery = query(
             collection(db, 'users', user.uid, 'budgets'),
             where('month', '==', Timestamp.fromDate(monthStart))
@@ -80,10 +79,10 @@ export default function BudgetsPage() {
         });
 
         return () => unsubscribe();
-    }, [user, form, monthStart]);
+    }, [user, form, monthStart, db]);
 
     async function onSubmit(data: BudgetFormValues) {
-        if (!user) return;
+        if (!user || !db) return;
         setIsSaving(true);
         
         const categoryBudgetsMap = data.categoryBudgets.reduce((acc, item) => {

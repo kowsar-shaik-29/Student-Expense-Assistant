@@ -4,7 +4,6 @@ import { useState, useEffect, useMemo } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { startOfMonth, endOfMonth, eachDayOfInterval, format, subMonths } from 'date-fns';
 import type { Expense } from '@/lib/types';
-import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
@@ -19,19 +18,19 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function ReportsPage() {
-    const { user } = useAuthContext();
+    const { user, db } = useAuthContext();
     const [expenses, setExpenses] = useState<Expense[]>([]);
     const [loading, setLoading] = useState(true);
 
      useEffect(() => {
-        if (!user) return;
+        if (!user || !db) return;
         const expensesQuery = query(collection(db, 'users', user.uid, 'expenses'), orderBy('date', 'desc'));
         const unsubscribe = onSnapshot(expensesQuery, (snapshot) => {
             setExpenses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense)));
             setLoading(false);
         }, () => setLoading(false));
         return () => unsubscribe();
-    }, [user]);
+    }, [user, db]);
 
     const monthlySpendingData = useMemo(() => {
         const data: { [key: string]: number } = {};

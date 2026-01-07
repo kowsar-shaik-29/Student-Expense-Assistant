@@ -1,10 +1,8 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import type { Deadline } from '@/lib/types';
-import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -63,13 +61,13 @@ function DeadlineItem({ deadline }: { deadline: Deadline }) {
 }
 
 export default function DeadlinesPage() {
-    const { user } = useAuthContext();
+    const { user, db } = useAuthContext();
     const [isDialogOpen, setDialogOpen] = useState(false);
     const [deadlines, setDeadlines] = useState<Deadline[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!user) {
+        if (!user || !db) {
             setLoading(false);
             return;
         }
@@ -89,7 +87,7 @@ export default function DeadlinesPage() {
         });
 
         return () => unsubscribe();
-    }, [user]);
+    }, [user, db]);
 
     return (
         <div className="space-y-6">

@@ -3,19 +3,18 @@
 import { useState, useEffect } from 'react';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '@/lib/firebase/client';
 import type { RewardState } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProfilePage() {
-    const { user, loading: authLoading } = useAuthContext();
+    const { user, db, loading: authLoading } = useAuthContext();
     const [rewards, setRewards] = useState<RewardState>({ id: 'userPoints', points: 0, badge: 'Bronze' });
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (!user) {
+        if (!user || !db) {
             if (!authLoading) {
                 setLoading(false);
                 setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
@@ -37,7 +36,7 @@ export default function ProfilePage() {
         });
 
         return () => unsubscribe();
-    }, [user, authLoading]);
+    }, [user, authLoading, db]);
 
     const profile = {
         name: user?.displayName || 'Valued Student',

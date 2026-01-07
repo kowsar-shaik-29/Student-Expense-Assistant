@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { collection, onSnapshot, query, orderBy, where, Timestamp, doc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, where, Timestamp, doc, addDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { startOfMonth, endOfMonth } from 'date-fns';
 import type { Expense, Deadline, Budget, RewardState } from '@/lib/types';
-import { db } from '@/lib/firebase/client';
 import { useAuthContext } from '@/hooks/use-auth-context';
 import { useDeadlineProcessor } from '@/hooks/use-deadline-processor';
 import { Button } from '@/components/ui/button';
@@ -31,7 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { EXPENSE_CATEGORIES } from '@/lib/constants';
 
 export default function DashboardPage() {
-  const { user } = useAuthContext();
+  const { user, db } = useAuthContext();
   useDeadlineProcessor(); 
   const { toast } = useToast();
   
@@ -61,7 +60,7 @@ export default function DashboardPage() {
 
 
   useEffect(() => {
-    if (!user) {
+    if (!user || !db) {
         setLoading(false);
         setExpenses([]);
         setDeadlines([]);
@@ -87,7 +86,6 @@ export default function DashboardPage() {
        where('month', '==', Timestamp.fromDate(monthStart))
     );
     
-    // Real-time listener for rewards
     const pointsRef = doc(db, 'users', user.uid, 'rewards', 'userPoints');
 
     const unsubExpenses = onSnapshot(expensesQuery, (snapshot) => {
@@ -128,7 +126,6 @@ export default function DashboardPage() {
       if (doc.exists()) {
         setRewards({ id: 'userPoints', ...doc.data() } as RewardState);
       } else {
-        // If no document exists, create one with default values
         setDoc(pointsRef, { points: 0, badge: 'Bronze' });
         setRewards({ id: 'userPoints', points: 0, badge: 'Bronze' });
       }
@@ -140,7 +137,7 @@ export default function DashboardPage() {
       unsubBudget();
       unsubRewards();
     };
-  }, [user]);
+  }, [user, db]);
 
   const monthlyExpenses = useMemo(() => {
     const now = new Date();
@@ -189,7 +186,7 @@ export default function DashboardPage() {
   };
 
   const handleConfirmSave = async () => {
-    if (!user || !detectedTransaction) return;
+    if (!user || !detectedTransaction || !db) return;
     setIsSaving(true);
     
     try {
